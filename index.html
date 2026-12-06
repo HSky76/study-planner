@@ -1610,7 +1610,13 @@
 
     function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false) {
       const plan = getActivePlan();
-      activeTaskEditCtx = { mode, isoStr, taskId, bookId, isSelectedCurriculumReview };
+      // taskId에서 정확한 dayIndex 추출 (예: sem_bk_math_1_d2 -> 2)
+      let dayIndex = null;
+      if (taskId) {
+        const match = String(taskId).match(/_d(\d+)$/);
+        if (match) dayIndex = parseInt(match[1], 10);
+      }
+      activeTaskEditCtx = { mode, isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview };
 
       const modal = document.getElementById('task-edit-modal');
       const titleEl = document.getElementById('task-edit-modal-title');
@@ -1666,16 +1672,16 @@
     function postponeSingleBookFromDate() {
       if (!activeTaskEditCtx || !activeTaskEditCtx.bookId) return;
       const plan = getActivePlan();
-      const { isoStr, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
+      const { isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
       const shiftSlots = parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1;
       const isSelRev = isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
       const ruleKey = isSelRev ? `${bookId}_selrev` : bookId;
 
       if (!plan.bookPostponeRules) plan.bookPostponeRules = {};
       if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
-      plan.bookPostponeRules[ruleKey].push({ fromIso: isoStr, skipSlots: shiftSlots });
+      plan.bookPostponeRules[ruleKey].push({ fromIso: isoStr, fromDayIndex: dayIndex, skipSlots: shiftSlots });
 
-      // 해당 날짜 이후 이 교재에 걸려 있던 수동 텍스트 덮어쓰기(수정됨) 자동 정리
+      // 해당 교재에 걸려 있던 기존 '수정됨' 오버라이드 자동 정리
       if (plan.customTaskOverrides) {
         const prefix = isSelRev ? `${bookId}_selrev_d` : `${bookId}_d`;
         Object.keys(plan.customTaskOverrides).forEach((tid) => {
@@ -1895,8 +1901,13 @@
         if (rules.length === 0) return rawSlots;
         let result = [...rawSlots];
         rules.forEach((rule) => {
+          const targetDayIdx = typeof rule.fromDayIndex === 'number' ? rule.fromDayIndex : null;
           const targetIso = String(rule.fromIso || '').trim();
-          const startIdx = result.findIndex(s => s && s.dayObj && String(s.dayObj.isoStr).trim() >= targetIso);
+          const startIdx = result.findIndex(s => {
+            if (!s || !s.dayObj) return false;
+            if (targetDayIdx !== null) return s.dayObj.dayIndex >= targetDayIdx;
+            return String(s.dayObj.isoStr).trim() >= targetIso;
+          });
           if (startIdx !== -1) {
             const blanks = Array(Math.max(1, Number(rule.skipSlots) || 1)).fill(null);
             result.splice(startIdx, 0, ...blanks);
