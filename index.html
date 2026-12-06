@@ -1728,6 +1728,48 @@
       showToast(`해당 교재의 ${formatKoreanDateShort(isoStr)} 이후 진도가 ${shiftSlots}학습일 뒤로 순연되었습니다.`, 'success');
     }
 
+    function revertBookPostponeRule(ruleKey, fromIso) {
+      const plan = getActivePlan();
+      if (!plan.bookPostponeRules || !Array.isArray(plan.bookPostponeRules[ruleKey])) return;
+      plan.bookPostponeRules[ruleKey] = plan.bookPostponeRules[ruleKey].filter(r => r.fromIso !== fromIso);
+      if (plan.bookPostponeRules[ruleKey].length === 0) {
+        delete plan.bookPostponeRules[ruleKey];
+      }
+      saveState();
+      renderSchedule();
+      showToast(`${formatKoreanDateShort(fromIso)} 기준 개별 교재 미루기가 취소되었습니다.`, 'info');
+    }
+
+    function restoreHiddenTasksForDate(dayIndex) {
+      const plan = getActivePlan();
+      if (!plan.customTaskOverrides) return;
+      const suffix = `_d${dayIndex}`;
+      let restoredCount = 0;
+
+      Object.keys(plan.customTaskOverrides).forEach((taskId) => {
+        if (taskId.endsWith(suffix) && plan.customTaskOverrides[taskId]?.hidden) {
+          delete plan.customTaskOverrides[taskId];
+          restoredCount++;
+        }
+      });
+
+      if (restoredCount > 0) {
+        saveState();
+        renderSchedule();
+        showToast(`제외되었던 일정 ${restoredCount}건이 복구되었습니다.`, 'success');
+      }
+    }
+
+    function revertSingleTaskById(taskId) {
+      const plan = getActivePlan();
+      if (plan.customTaskOverrides && plan.customTaskOverrides[taskId]) {
+        delete plan.customTaskOverrides[taskId];
+        saveState();
+        renderSchedule();
+        showToast('원래 자동 배정된 분량으로 복구되었습니다.', 'success');
+      }
+    }
+
     function closeTaskEditModal() {
       activeTaskEditCtx = null;
       const modal = document.getElementById('task-edit-modal');
@@ -2595,6 +2637,28 @@
             : d.tasks;
           const hiddenReviewCount = d.tasks.length - visibleTasks.length;
 
+          // 이 날짜(d.dayIndex)에서 '이 날 일정 제외'로 숨겨진 항목 수 계산
+          const excludedSuffix = `_d${d.dayIndex}`;
+          const excludedTasksCount = Object.keys(plan.customTaskOverrides || {}).filter(
+            tid => tid.endsWith(excludedSuffix) && plan.customTaskOverrides[tid]?.hidden
+          ).length;
+
+          // 이 날짜(d.isoStr)부터 시작된 개별 교재 미루기 규칙 목록 찾기
+          const postponedRulesToday = [];
+          Object.entries(plan.bookPostponeRules || {}).forEach(([rKey, rList]) => {
+            (rList || []).forEach((r) => {
+              if (r.fromIso === d.isoStr) {
+                const rawBookId = rKey.replace('_selrev', '');
+                let bTitle = '교재';
+                plan.subjects.forEach(s => {
+                  const found = (s.books || []).find(b => b.id === rawBookId);
+                  if (found) bTitle = found.title;
+                });
+                postponedRulesToday.push({ ruleKey: rKey, fromIso: r.fromIso, skipSlots: r.skipSlots, bookTitle: bTitle });
+              }
+            });
+          });
+
           let tasksHtml = '';
           if (isDayOff) {
             tasksHtml = `
@@ -2662,7 +2726,7 @@
                       <div class="flex flex-wrap items-center gap-1 mb-0.5">
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${color.badgeBg}">${escapeHtml(task.subjectName)}</span>
                         ${task.isSelectedCurriculumReview ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-fuchsia-600 text-white">선택복습</span>` : ''}
-                        ${task.isOverridden ? `<span class="text-[10px] font-semibold text-amber-600" title="직접 수정됨">수정됨</span>` : ''}
+                        ${task.isOverridden ? `<button type="button" onclick="revertSingleTaskById('${task.id}')" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 transition no-print" title="클릭하여 원래 배정 내용으로 즉시 복구">수정됨 ↺</button>` : ''}
                         ${task.sourceType === 'custom' ? `<span class="text-[10px] font-semibold text-indigo-600">추가됨</span>` : ''}
                       </div>
                       <p class="text-[11px] font-semibold text-slate-700 truncate ${isDone ? 'line-through' : ''}" title="${escapeHtml(task.bookTitle)}">
@@ -2711,6 +2775,29 @@
                 <span class="text-xs text-slate-300">배정된 진도 없음</span>
               </div>
             `;
+          }
+
+          // 제외된 일정 복구 배지 및 개별 교재 순연 취소 배지 추가
+          if (!isDayOff && (excludedTasksCount > 0 || postponedRulesToday.length > 0)) {
+            let recoveryHtml = '';
+            if (excludedTasksCount > 0) {
+              recoveryHtml += `
+                <button type="button" onclick="restoreHiddenTasksForDate(${d.dayIndex})"
+                  class="w-full py-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-700 transition no-print">
+                  ↺ 제외된 일정 복구 (${excludedTasksCount}건)
+                </button>
+              `;
+            }
+            postponedRulesToday.forEach((pr) => {
+              recoveryHtml += `
+                <button type="button" onclick="revertBookPostponeRule('${pr.ruleKey}', '${pr.fromIso}')"
+                  class="w-full py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 transition no-print truncate"
+                  title="${escapeHtml(pr.bookTitle)} +${pr.skipSlots}일 미루기 취소">
+                  ↺ ${escapeHtml(pr.bookTitle)} 미루기 취소
+                </button>
+              `;
+            });
+            tasksHtml += `<div class="mt-1.5 space-y-1">${recoveryHtml}</div>`;
           }
 
           return `
