@@ -1608,13 +1608,23 @@
 
     let activeTaskEditCtx = null;
 
-    function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false) {
+    function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false, explicitDayIndex = null) {
       const plan = getActivePlan();
-      // taskId에서 정확한 dayIndex 추출 (예: sem_bk_math_1_d2 -> 2)
-      let dayIndex = null;
-      if (taskId) {
+      // 버튼에 기록된 dayIndex를 우선 사용하고, 구버전 버튼/호출은 taskId에서 보완 추출
+      let dayIndex = Number.isInteger(Number(explicitDayIndex)) && explicitDayIndex !== null && explicitDayIndex !== ''
+        ? Number(explicitDayIndex)
+        : null;
+      if (dayIndex === null && taskId) {
         const match = String(taskId).match(/_d(\d+)$/);
         if (match) dayIndex = parseInt(match[1], 10);
+      }
+      // 마지막 보완: 날짜와 계획 시작일의 차이로 인덱스 계산
+      if (dayIndex === null && isoStr && plan.startDate) {
+        const start = parseLocalDate(plan.startDate);
+        const target = parseLocalDate(isoStr);
+        if (start && target && !isNaN(start.getTime()) && !isNaN(target.getTime())) {
+          dayIndex = Math.round((target.getTime() - start.getTime()) / 86400000);
+        }
       }
       activeTaskEditCtx = { mode, isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview };
 
@@ -1673,12 +1683,18 @@
       if (!activeTaskEditCtx || !activeTaskEditCtx.bookId) return;
       const plan = getActivePlan();
       const { isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
-      const shiftSlots = parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1;
-      const isSelRev = isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
+      const shiftSlots = Math.max(1, parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1);
+      const isSelRev = !!isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
       const ruleKey = isSelRev ? `${bookId}_selrev` : bookId;
 
-      if (!plan.bookPostponeRules) plan.bookPostponeRules = {};
+      if (!Number.isInteger(dayIndex) || dayIndex < 0) {
+        showToast('일정 날짜를 확인하지 못해 미루기를 적용하지 못했습니다. 일정을 다시 열어 주세요.', 'warn');
+        return;
+      }
+      if (!plan.bookPostponeRules || typeof plan.bookPostponeRules !== 'object') plan.bookPostponeRules = {};
       if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
+      // 같은 교재·같은 날짜에서 다시 설정하면 기존 규칙을 갱신해 중복 적용을 방지
+      plan.bookPostponeRules[ruleKey] = plan.bookPostponeRules[ruleKey].filter(r => r.fromIso !== isoStr);
       plan.bookPostponeRules[ruleKey].push({
         fromIso: isoStr,
         fromDayIndex: dayIndex,
@@ -1713,7 +1729,8 @@
         btn.dataset.bookTitle,
         btn.dataset.rangeText,
         btn.dataset.bookId,
-        btn.dataset.isSelRev === 'true'
+        btn.dataset.isSelRev === 'true',
+        btn.dataset.dayIndex
       );
     }
 
@@ -1918,7 +1935,8 @@
 
       function ruleMatchesSlot(s, rule) {
         if (!s || !s.dayObj) return false;
-        const targetDayIdx = typeof rule.fromDayIndex === 'number' ? rule.fromDayIndex : null;
+        const parsedDayIdx = rule.fromDayIndex === null || rule.fromDayIndex === undefined || rule.fromDayIndex === '' ? NaN : Number(rule.fromDayIndex);
+        const targetDayIdx = Number.isInteger(parsedDayIdx) ? parsedDayIdx : null;
         if (targetDayIdx !== null) return s.dayObj.dayIndex >= targetDayIdx;
         return String(s.dayObj.isoStr).trim() >= String(rule.fromIso || '').trim();
       }
@@ -2750,6 +2768,7 @@
                   <button type="button"
                     data-edit-mode="${editMode}"
                     data-iso="${d.isoStr}"
+                    data-day-index="${d.dayIndex}"
                     data-task-id="${escapeHtml(task.id)}"
                     data-sub-id="${escapeHtml(task.subjectId)}"
                     data-book-title="${escapeHtml(task.bookTitle)}"
