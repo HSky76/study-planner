@@ -166,16 +166,30 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-slate-100 shrink-0">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5">
-            <label for="curriculum-per-day" class="text-xs font-semibold text-slate-700">진도 하루</label>
-            <input type="number" id="curriculum-per-day" min="1" max="20" value="1" class="w-14 px-2 py-1.5 rounded-xl border border-slate-200 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <span class="text-xs text-slate-500">개씩</span>
+            <label for="curriculum-pace" class="text-xs font-semibold text-slate-700">진도 배정:</label>
+            <select id="curriculum-pace" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1">하루 1개씩</option>
+              <option value="-2">2일에 1개씩 (분할 학습)</option>
+              <option value="-3">3일에 1개씩 (분할 학습)</option>
+              <option value="-4">4일에 1개씩 (분할 학습)</option>
+              <option value="2">하루 2개씩</option>
+              <option value="3">하루 3개씩</option>
+              <option value="4">하루 4개씩</option>
+              <option value="5">하루 5개씩</option>
+            </select>
           </div>
           <div class="flex items-center gap-1.5">
-            <label for="curriculum-review-per-day" class="text-xs font-semibold text-fuchsia-700">선택복습 하루</label>
-            <input type="number" id="curriculum-review-per-day" min="1" max="20" value="1" class="w-14 px-2 py-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/30 text-sm text-center font-bold text-fuchsia-800 focus:outline-none focus:ring-2 focus:ring-fuchsia-500" />
-            <span class="text-xs text-slate-500">개씩</span>
+            <label for="curriculum-review-pace" class="text-xs font-semibold text-fuchsia-700">선택복습 배정:</label>
+            <select id="curriculum-review-pace" class="px-2.5 py-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50/40 text-xs font-bold text-fuchsia-800 focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+              <option value="1">하루 1개씩</option>
+              <option value="-2">2일에 1개씩 (분할 복습)</option>
+              <option value="-3">3일에 1개씩 (분할 복습)</option>
+              <option value="2">하루 2개씩</option>
+              <option value="3">하루 3개씩</option>
+              <option value="4">하루 4개씩</option>
+            </select>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -910,8 +924,9 @@
         curriculumText: bk.curriculumText || '',
         curriculumStudyFlags: studyFlags,
         curriculumReviewFlags: reviewFlags,
-        itemsPerDay: Math.max(1, Number(bk.itemsPerDay) || 1),
-        reviewItemsPerDay: Math.max(1, Number(bk.reviewItemsPerDay) || 1),
+        // itemsPerDay: 양수(1,2,3...)는 하루에 N개, 음수(-2,-3,-4...)는 |N|일에 1개씩 분할 학습
+        itemsPerDay: Number(bk.itemsPerDay) && Number(bk.itemsPerDay) !== 0 ? Number(bk.itemsPerDay) : 1,
+        reviewItemsPerDay: Number(bk.reviewItemsPerDay) && Number(bk.reviewItemsPerDay) !== 0 ? Number(bk.reviewItemsPerDay) : 1,
         days: Array.isArray(bk.days) ? bk.days : [1, 3, 5],
         useCustomDates: !!bk.useCustomDates,
         customStartDate: bk.customStartDate || '',
@@ -1571,8 +1586,12 @@
       };
       document.getElementById('curriculum-modal-subtitle').textContent = `${sub.name} · ${book.title}`;
       document.getElementById('curriculum-textarea').value = book.curriculumText || '';
-      document.getElementById('curriculum-per-day').value = book.itemsPerDay || 1;
-      document.getElementById('curriculum-review-per-day').value = book.reviewItemsPerDay || 1;
+      const paceEl = document.getElementById('curriculum-pace');
+      const revPaceEl = document.getElementById('curriculum-review-pace');
+      const curPace = String(book.itemsPerDay || 1);
+      const curRevPace = String(book.reviewItemsPerDay || 1);
+      paceEl.value = [...paceEl.options].some(o => o.value === curPace) ? curPace : '1';
+      revPaceEl.value = [...revPaceEl.options].some(o => o.value === curRevPace) ? curRevPace : '1';
 
       renderCurriculumChecklist();
 
@@ -1676,8 +1695,8 @@
 
       const textVal = document.getElementById('curriculum-textarea').value;
       const lines = parseCurriculumLines(textVal);
-      const perDayVal = Math.min(20, Math.max(1, parseInt(document.getElementById('curriculum-per-day').value, 10) || 1));
-      const revPerDayVal = Math.min(20, Math.max(1, parseInt(document.getElementById('curriculum-review-per-day').value, 10) || 1));
+      const perDayVal = parseInt(document.getElementById('curriculum-pace').value, 10) || 1;
+      const revPerDayVal = parseInt(document.getElementById('curriculum-review-pace').value, 10) || 1;
 
       book.curriculumText = textVal;
       book.curriculumStudyFlags = studyFlags.slice(0, lines.length);
@@ -1824,181 +1843,259 @@
     }
 
     // =========================================================================
-    // 6. 핵심 분량 배분 및 수동 수정/에빙하우스 복습 병합 알고리즘
+    // 6. 핵심 분량 배분 엔진 (과목/교재 개별 시작·종료일, 데이오프, 분할 학습, 에빙하우스)
     // =========================================================================
-    function resolveEffectiveDateBounds(sub, book, planStartISO, planEndISO) {
-      let effStart = planStartISO;
-      let effEnd = planEndISO;
-
-      if (sub.useCustomDates) {
-        if (sub.customStartDate && sub.customStartDate > effStart) effStart = sub.customStartDate;
-        if (sub.customEndDate && sub.customEndDate < effEnd) effEnd = sub.customEndDate;
-      }
-      if (book.useCustomDates) {
-        if (book.customStartDate && book.customStartDate > effStart) effStart = book.customStartDate;
-        if (book.customEndDate && book.customEndDate < effEnd) effEnd = book.customEndDate;
-      }
-      return { effStart, effEnd };
-    }
-
     function generatePlanData() {
       const plan = getActivePlan();
-      const [year, month, day] = plan.startDate.split('-').map(Number);
-      const startDateObj = new Date(year, month - 1, day);
-      const baseDays = plan.weeks * 7;
+      const totalWeeks = Math.min(52, Math.max(1, Number(plan.weeks) || 4));
       const shiftOffset = Math.max(0, Number(plan.scheduleShiftOffset) || 0);
-      const totalDays = baseDays + shiftOffset;
-      const dayOffMap = plan.dayOffDates || {};
+      const totalDaysCount = totalWeeks * 7 + shiftOffset;
+      const startParts = (plan.startDate || getTodayISO()).split('-').map(Number);
 
+      // 1) 전체 일자 배열 초기화
       const allDays = [];
-      for (let i = 0; i < totalDays; i++) {
-        const current = new Date(startDateObj);
-        current.setDate(startDateObj.getDate() + i);
-        const dayOfWeek = current.getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const weekNum = Math.floor(i / 7) + 1;
-
-        const y = current.getFullYear();
-        const m = String(current.getMonth() + 1).padStart(2, '0');
-        const d = String(current.getDate()).padStart(2, '0');
+      for (let i = 0; i < totalDaysCount; i++) {
+        const dt = new Date(startParts[0], startParts[1] - 1, startParts[2] + i);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
         const isoStr = `${y}-${m}-${d}`;
-        const isDayOff = !!dayOffMap[isoStr];
+        const dayOfWeek = dt.getDay();
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const isDayOff = !!(plan.dayOffDates && plan.dayOffDates[isoStr]);
+        const isReviewDay = !isDayOff && plan.weekendMode === 'review' && isWeekend;
 
         allDays.push({
           dayIndex: i,
-          weekNum,
-          dateObj: current,
+          weekNum: Math.floor(i / 7) + 1,
           isoStr,
           dayOfWeek,
           dayLabel: DAY_LABELS[dayOfWeek],
           isWeekend,
           isDayOff,
-          isReviewDay: plan.weekendMode === 'review' && isWeekend,
+          isReviewDay,
           tasks: []
         });
       }
 
-      const planStartISO = allDays.length > 0 ? allDays[0].isoStr : plan.startDate;
-      const planEndISO = allDays.length > 0 ? allDays[allDays.length - 1].isoStr : plan.startDate;
       const generatedStudyEvents = [];
+      const globalStartIso = allDays.length > 0 ? allDays[0].isoStr : plan.startDate;
+      const globalEndIso = allDays.length > 0 ? allDays[allDays.length - 1].isoStr : plan.startDate;
 
-      // 1) 과목 -> 하위 교재 순회하며 자동 배분 계산
+      // 2) 과목별 -> 교재별 분량 배분
       plan.subjects.forEach((subject) => {
-        subject.books.forEach((book) => {
-          const { effStart, effEnd } = resolveEffectiveDateBounds(subject, book, planStartISO, planEndISO);
-          if (effStart > effEnd) return;
+        const subStart = subject.useCustomDates && subject.customStartDate ? subject.customStartDate : globalStartIso;
+        const subEnd = subject.useCustomDates && subject.customEndDate ? subject.customEndDate : globalEndIso;
 
+        subject.books.forEach((book) => {
+          if (!Array.isArray(book.days) || book.days.length === 0) return;
+
+          const effStart = book.useCustomDates && book.customStartDate ? book.customStartDate : subStart;
+          const effEnd = book.useCustomDates && book.customEndDate ? book.customEndDate : subEnd;
+
+          // 유효 학습 슬롯 수집 (시작일/종료일 범위, 요일, 데이오프, 주말 복습모드 반영)
           const activeSlots = [];
-          allDays.forEach((d) => {
-            if (d.dayIndex < shiftOffset) return;
-            if (d.isDayOff) return;
-            if (d.isoStr < effStart || d.isoStr > effEnd) return;
-            if (plan.weekendMode === 'review' && d.isWeekend) return;
-            if (!book.days.includes(d.dayOfWeek)) return;
-            const weight = plan.weekendMode === 'heavy' && d.isWeekend ? 1.5 : 1.0;
-            activeSlots.push({ dayObj: d, weight });
+          allDays.forEach((dayObj) => {
+            if (dayObj.isDayOff || dayObj.isReviewDay) return;
+            if (effStart && dayObj.isoStr < effStart) return;
+            if (effEnd && dayObj.isoStr > effEnd) return;
+            if (!book.days.includes(dayObj.dayOfWeek)) return;
+
+            const weight = plan.weekendMode === 'heavy' && dayObj.isWeekend ? 1.5 : 1;
+            activeSlots.push({ dayObj, weight });
           });
 
           if (activeSlots.length === 0) return;
 
           if (book.mode === 'curriculum') {
             const allLines = parseCurriculumLines(book.curriculumText);
-            if (allLines.length === 0) return;
-
             const studyFlags = book.curriculumStudyFlags || [];
             const reviewFlags = book.curriculumReviewFlags || [];
 
-            const selectedStudyItems = [];
-            const selectedReviewItems = [];
-            allLines.forEach((line, idx) => {
-              const sFlag = idx < studyFlags.length ? !!studyFlags[idx] : true;
-              const rFlag = idx < reviewFlags.length ? !!reviewFlags[idx] : false;
-              if (sFlag) selectedStudyItems.push(line);
-              if (rFlag) selectedReviewItems.push(line);
-            });
+            const selectedStudyItems = allLines.filter((_, idx) =>
+              idx < studyFlags.length ? !!studyFlags[idx] : true
+            );
+            const selectedReviewItems = allLines.filter((_, idx) =>
+              idx < reviewFlags.length ? !!reviewFlags[idx] : false
+            );
 
-            // A) 선택된 [진도] 항목 순차 배정
+            // A) 선택된 [진도] 항목 순차 배정 (양수: 하루 N개 / 음수: |N|일에 1개 분할 배정)
             if (selectedStudyItems.length > 0) {
-              const perDay = Math.max(1, Number(book.itemsPerDay) || 1);
-              let cursor = 0;
+              const paceVal = Number(book.itemsPerDay) || 1;
 
-              activeSlots.forEach((slot) => {
-                if (cursor >= selectedStudyItems.length) return;
-                const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend
-                  ? Math.ceil(perDay * 1.5)
-                  : perDay;
-                const slice = selectedStudyItems.slice(cursor, cursor + countToday);
-                cursor += slice.length;
-
-                if (slice.length > 0) {
-                  const taskId = `${book.id}_d${slot.dayObj.dayIndex}`;
-                  const defaultRangeText = slice.join(', ');
-                  const override = plan.customTaskOverrides[taskId];
-
-                  if (!override || !override.hidden) {
-                    const finalTitle = override?.bookTitle || book.title;
-                    const finalRange = override?.rangeText || defaultRangeText;
-                    slot.dayObj.tasks.push({
-                      id: taskId,
-                      sourceType: 'auto',
-                      isOverridden: !!override,
-                      subjectId: subject.id,
-                      subjectName: subject.name,
-                      colorIdx: subject.colorIdx,
-                      bookId: book.id,
-                      bookTitle: finalTitle,
-                      rangeText: finalRange
-                    });
-
-                    generatedStudyEvents.push({
-                      sourceTaskId: taskId,
-                      dayIndex: slot.dayObj.dayIndex,
-                      subjectId: subject.id,
-                      subjectName: subject.name,
-                      colorIdx: subject.colorIdx,
-                      bookId: book.id,
-                      bookTitle: finalTitle,
-                      rangeText: finalRange
-                    });
+              if (paceVal < 0) {
+                // 여러 날에 걸쳐 1단원씩 분할 학습 (예: -2 -> 2일에 1단원)
+                const daysPerItem = Math.abs(paceVal);
+                const expandedUnits = [];
+                selectedStudyItems.forEach((itemTitle) => {
+                  for (let part = 1; part <= daysPerItem; part++) {
+                    expandedUnits.push(`${itemTitle} (${part}/${daysPerItem}일차)`);
                   }
-                }
-              });
+                });
+
+                let cursor = 0;
+                activeSlots.forEach((slot) => {
+                  if (cursor >= expandedUnits.length) return;
+                  const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend ? 2 : 1;
+                  const slice = expandedUnits.slice(cursor, cursor + countToday);
+                  cursor += slice.length;
+
+                  if (slice.length > 0) {
+                    const taskId = `${book.id}_d${slot.dayObj.dayIndex}`;
+                    const defaultRangeText = slice.join(', ');
+                    const override = plan.customTaskOverrides[taskId];
+
+                    if (!override || !override.hidden) {
+                      const finalTitle = override?.bookTitle || book.title;
+                      const finalRange = override?.rangeText || defaultRangeText;
+                      slot.dayObj.tasks.push({
+                        id: taskId,
+                        sourceType: 'auto',
+                        isOverridden: !!override,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: finalTitle,
+                        rangeText: finalRange
+                      });
+
+                      generatedStudyEvents.push({
+                        sourceTaskId: taskId,
+                        dayIndex: slot.dayObj.dayIndex,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: finalTitle,
+                        rangeText: finalRange
+                      });
+                    }
+                  }
+                });
+              } else {
+                const perDay = Math.max(1, paceVal);
+                let cursor = 0;
+
+                activeSlots.forEach((slot) => {
+                  if (cursor >= selectedStudyItems.length) return;
+                  const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend
+                    ? Math.ceil(perDay * 1.5)
+                    : perDay;
+                  const slice = selectedStudyItems.slice(cursor, cursor + countToday);
+                  cursor += slice.length;
+
+                  if (slice.length > 0) {
+                    const taskId = `${book.id}_d${slot.dayObj.dayIndex}`;
+                    const defaultRangeText = slice.join(', ');
+                    const override = plan.customTaskOverrides[taskId];
+
+                    if (!override || !override.hidden) {
+                      const finalTitle = override?.bookTitle || book.title;
+                      const finalRange = override?.rangeText || defaultRangeText;
+                      slot.dayObj.tasks.push({
+                        id: taskId,
+                        sourceType: 'auto',
+                        isOverridden: !!override,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: finalTitle,
+                        rangeText: finalRange
+                      });
+
+                      generatedStudyEvents.push({
+                        sourceTaskId: taskId,
+                        dayIndex: slot.dayObj.dayIndex,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: finalTitle,
+                        rangeText: finalRange
+                      });
+                    }
+                  }
+                });
+              }
             }
 
-            // B) 선택된 [복습] 전용 항목 순차 배정
+            // B) 선택된 [복습] 전용 항목 순차 배정 (양수: 하루 N개 / 음수: |N|일에 1개 분할 복습)
             if (selectedReviewItems.length > 0) {
-              const revPerDay = Math.max(1, Number(book.reviewItemsPerDay) || 1);
-              let revCursor = 0;
+              const revPaceVal = Number(book.reviewItemsPerDay) || 1;
 
-              activeSlots.forEach((slot) => {
-                if (revCursor >= selectedReviewItems.length) return;
-                const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend
-                  ? Math.ceil(revPerDay * 1.5)
-                  : revPerDay;
-                const slice = selectedReviewItems.slice(revCursor, revCursor + countToday);
-                revCursor += slice.length;
-
-                if (slice.length > 0) {
-                  const taskId = `${book.id}_selrev_d${slot.dayObj.dayIndex}`;
-                  const defaultRangeText = `[복습] ${slice.join(', ')}`;
-                  const override = plan.customTaskOverrides[taskId];
-
-                  if (!override || !override.hidden) {
-                    slot.dayObj.tasks.push({
-                      id: taskId,
-                      sourceType: 'auto',
-                      isSelectedCurriculumReview: true,
-                      isOverridden: !!override,
-                      subjectId: subject.id,
-                      subjectName: subject.name,
-                      colorIdx: subject.colorIdx,
-                      bookId: book.id,
-                      bookTitle: override?.bookTitle || book.title,
-                      rangeText: override?.rangeText || defaultRangeText
-                    });
+              if (revPaceVal < 0) {
+                const daysPerRev = Math.abs(revPaceVal);
+                const expandedRevUnits = [];
+                selectedReviewItems.forEach((itemTitle) => {
+                  for (let part = 1; part <= daysPerRev; part++) {
+                    expandedRevUnits.push(`${itemTitle} (${part}/${daysPerRev}일차)`);
                   }
-                }
-              });
+                });
+
+                let revCursor = 0;
+                activeSlots.forEach((slot) => {
+                  if (revCursor >= expandedRevUnits.length) return;
+                  const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend ? 2 : 1;
+                  const slice = expandedRevUnits.slice(revCursor, revCursor + countToday);
+                  revCursor += slice.length;
+
+                  if (slice.length > 0) {
+                    const taskId = `${book.id}_selrev_d${slot.dayObj.dayIndex}`;
+                    const defaultRangeText = `[복습] ${slice.join(', ')}`;
+                    const override = plan.customTaskOverrides[taskId];
+
+                    if (!override || !override.hidden) {
+                      slot.dayObj.tasks.push({
+                        id: taskId,
+                        sourceType: 'auto',
+                        isSelectedCurriculumReview: true,
+                        isOverridden: !!override,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: override?.bookTitle || book.title,
+                        rangeText: override?.rangeText || defaultRangeText
+                      });
+                    }
+                  }
+                });
+              } else {
+                const revPerDay = Math.max(1, revPaceVal);
+                let revCursor = 0;
+
+                activeSlots.forEach((slot) => {
+                  if (revCursor >= selectedReviewItems.length) return;
+                  const countToday = plan.weekendMode === 'heavy' && slot.dayObj.isWeekend
+                    ? Math.ceil(revPerDay * 1.5)
+                    : revPerDay;
+                  const slice = selectedReviewItems.slice(revCursor, revCursor + countToday);
+                  revCursor += slice.length;
+
+                  if (slice.length > 0) {
+                    const taskId = `${book.id}_selrev_d${slot.dayObj.dayIndex}`;
+                    const defaultRangeText = `[복습] ${slice.join(', ')}`;
+                    const override = plan.customTaskOverrides[taskId];
+
+                    if (!override || !override.hidden) {
+                      slot.dayObj.tasks.push({
+                        id: taskId,
+                        sourceType: 'auto',
+                        isSelectedCurriculumReview: true,
+                        isOverridden: !!override,
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        colorIdx: subject.colorIdx,
+                        bookId: book.id,
+                        bookTitle: override?.bookTitle || book.title,
+                        rangeText: override?.rangeText || defaultRangeText
+                      });
+                    }
+                  }
+                });
+              }
             }
           } else {
             // [범위 배분 모드]
