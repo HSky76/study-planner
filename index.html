@@ -1675,6 +1675,16 @@
       if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
       plan.bookPostponeRules[ruleKey].push({ fromIso: isoStr, skipSlots: shiftSlots });
 
+      // 해당 날짜 이후 이 교재에 걸려 있던 수동 텍스트 덮어쓰기(수정됨) 자동 정리
+      if (plan.customTaskOverrides) {
+        const prefix = isSelRev ? `${bookId}_selrev_d` : `${bookId}_d`;
+        Object.keys(plan.customTaskOverrides).forEach((tid) => {
+          if (tid.startsWith(prefix)) {
+            delete plan.customTaskOverrides[tid];
+          }
+        });
+      }
+
       saveState();
       closeTaskEditModal();
       renderSchedule();
