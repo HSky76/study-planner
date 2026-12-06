@@ -1665,6 +1665,26 @@
         }
       }
 
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function postponeSingleBookFromDate() {
+      if (!activeTaskEditCtx || !activeTaskEditCtx.bookId) return;
+      const plan = getActivePlan();
+      const { isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
+      const shiftSlots = parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1;
+      const isSelRev = isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
+      const ruleKey = isSelRev ? `${bookId}_selrev` : bookId;
+
+      if (!plan.bookPostponeRules) plan.bookPostponeRules = {};
+      if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
+      plan.bookPostponeRules[ruleKey].push({
+        fromIso: isoStr,
+        fromDayIndex: dayIndex,
+        skipSlots: shiftSlots
+      });
+
       // 해당 교재에 걸려 있던 기존 '수정됨' 오버라이드 자동 정리 (미룬 날짜 이후만 정리)
       if (plan.customTaskOverrides) {
         const prefix = isSelRev ? `${bookId}_selrev_d` : `${bookId}_d`;
