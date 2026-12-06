@@ -1665,27 +1665,13 @@
         }
       }
 
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function postponeSingleBookFromDate() {
-      if (!activeTaskEditCtx || !activeTaskEditCtx.bookId) return;
-      const plan = getActivePlan();
-      const { isoStr, dayIndex, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
-      const shiftSlots = parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1;
-      const isSelRev = isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
-      const ruleKey = isSelRev ? `${bookId}_selrev` : bookId;
-
-      if (!plan.bookPostponeRules) plan.bookPostponeRules = {};
-      if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
-      plan.bookPostponeRules[ruleKey].push({ fromIso: isoStr, fromDayIndex: dayIndex, skipSlots: shiftSlots });
-
-      // 해당 교재에 걸려 있던 기존 '수정됨' 오버라이드 자동 정리
+      // 해당 교재에 걸려 있던 기존 '수정됨' 오버라이드 자동 정리 (미룬 날짜 이후만 정리)
       if (plan.customTaskOverrides) {
         const prefix = isSelRev ? `${bookId}_selrev_d` : `${bookId}_d`;
         Object.keys(plan.customTaskOverrides).forEach((tid) => {
-          if (tid.startsWith(prefix)) {
+          if (!tid.startsWith(prefix)) return;
+          const di = parseInt(tid.slice(prefix.length), 10);
+          if (!isNaN(di) && (dayIndex === null || di >= dayIndex)) {
             delete plan.customTaskOverrides[tid];
           }
         });
@@ -1695,6 +1681,20 @@
       closeTaskEditModal();
       renderSchedule();
       showToast(`해당 교재의 ${formatKoreanDateShort(isoStr)} 이후 진도가 ${shiftSlots}학습일 뒤로 순연되었습니다.`, 'success');
+    }
+
+    function openTaskEditModalFromBtn(btn) {
+      if (!btn || !btn.dataset) return;
+      openTaskEditModal(
+        btn.dataset.editMode,
+        btn.dataset.iso,
+        btn.dataset.taskId,
+        btn.dataset.subId,
+        btn.dataset.bookTitle,
+        btn.dataset.rangeText,
+        btn.dataset.bookId,
+        btn.dataset.isSelRev === 'true'
+      );
     }
 
     function revertBookPostponeRule(ruleKey, fromIso) {
@@ -1896,24 +1896,76 @@
       const globalStartIso = allDays.length > 0 ? allDays[0].isoStr : plan.startDate;
       const globalEndIso = allDays.length > 0 ? allDays[allDays.length - 1].isoStr : plan.startDate;
 
+      function ruleMatchesSlot(s, rule) {
+        if (!s || !s.dayObj) return false;
+        const targetDayIdx = typeof rule.fromDayIndex === 'number' ? rule.fromDayIndex : null;
+        if (targetDayIdx !== null) return s.dayObj.dayIndex >= targetDayIdx;
+        return String(s.dayObj.isoStr).trim() >= String(rule.fromIso || '').trim();
+      }
+
+      // 미룬 날짜부터 N개의 학습 슬롯을 비워서(null) 진도가 뒤로 밀리게 함
       function applyBookPostponeRules(rawSlots, ruleKey) {
         const rules = (plan.bookPostponeRules && plan.bookPostponeRules[ruleKey]) || [];
         if (rules.length === 0) return rawSlots;
-        let result = [...rawSlots];
+        const result = [...rawSlots];
         rules.forEach((rule) => {
-          const targetDayIdx = typeof rule.fromDayIndex === 'number' ? rule.fromDayIndex : null;
-          const targetIso = String(rule.fromIso || '').trim();
-          const startIdx = result.findIndex(s => {
-            if (!s || !s.dayObj) return false;
-            if (targetDayIdx !== null) return s.dayObj.dayIndex >= targetDayIdx;
-            return String(s.dayObj.isoStr).trim() >= targetIso;
-          });
-          if (startIdx !== -1) {
-            const blanks = Array(Math.max(1, Number(rule.skipSlots) || 1)).fill(null);
-            result.splice(startIdx, 0, ...blanks);
+          const startIdx = result.findIndex(s => ruleMatchesSlot(s, rule));
+          if (startIdx === -1) return;
+          const n = Math.max(1, Number(rule.skipSlots) || 1);
+          let removed = 0;
+          for (let i = startIdx; i < result.length && removed < n; i++) {
+            if (result[i]) {
+              result[i] = null;
+              removed++;
+            }
           }
         });
         return result;
+      }
+
+      // 범위(쪽수) 교재용: 미루기 이전 날짜의 분량은 유지하고, 남은 분량을 뒤 날짜에 재배분
+      function buildRangeAllocation(baseSlots, ruleKey, start, end) {
+        const rules = (plan.bookPostponeRules && plan.bookPostponeRules[ruleKey]) || [];
+        const alloc = {};
+
+        const distribute = (slots, fromPage) => {
+          slots.forEach(s => delete alloc[s.dayObj.dayIndex]);
+          const pages = end - fromPage + 1;
+          if (slots.length === 0 || pages <= 0) return;
+          const totalW = slots.reduce((a, s) => a + s.weight, 0);
+          let acc = 0;
+          let cur = fromPage;
+          slots.forEach((s, i) => {
+            if (cur > end) return;
+            acc += s.weight;
+            let te = i === slots.length - 1
+              ? end
+              : Math.min(end, Math.round(fromPage - 1 + (pages * acc) / totalW));
+            if (te < cur) te = cur;
+            alloc[s.dayObj.dayIndex] = { from: cur, to: te };
+            cur = te + 1;
+          });
+        };
+
+        const slots = [...baseSlots];
+        distribute(slots, start);
+
+        rules.forEach((rule) => {
+          const idx = slots.findIndex(s => ruleMatchesSlot(s, rule));
+          if (idx === -1) return;
+          const n = Math.max(1, Number(rule.skipSlots) || 1);
+          const removed = slots.splice(idx, n);
+          removed.forEach(s => delete alloc[s.dayObj.dayIndex]);
+
+          let nextPage = start;
+          if (idx > 0) {
+            const prev = alloc[slots[idx - 1].dayObj.dayIndex];
+            nextPage = prev ? prev.to + 1 : end + 1;
+          }
+          distribute(slots.slice(idx), nextPage);
+        });
+
+        return alloc;
       }
 
       plan.subjects.forEach((subject) => {
@@ -2120,35 +2172,20 @@
               }
             }
           } else {
-            const rangeSlots = applyBookPostponeRules(activeSlots, book.id);
-            const validRangeSlots = rangeSlots.filter(Boolean);
             const start = Number(book.startPage) || 1;
             const end = Number(book.endPage) || start;
-            const totalPages = Math.max(1, end - start + 1);
             const displayUnit = book.unit === 'custom' ? (book.customUnit.trim() || '단위') : (book.unit || 'p');
-            const totalWeight = validRangeSlots.reduce((acc, s) => acc + s.weight, 0);
+            const rangeAlloc = buildRangeAllocation(activeSlots, book.id, start, end);
 
-            let currentCursor = start;
-            let accumulatedWeight = 0;
-            let validIdx = 0;
+            activeSlots.forEach((slot) => {
+              const a = rangeAlloc[slot.dayObj.dayIndex];
+              if (!a) return;
 
-            rangeSlots.forEach((slot) => {
-              if (!slot || currentCursor > end) return;
-              accumulatedWeight += slot.weight;
-
-              let targetEnd =
-                validIdx === validRangeSlots.length - 1
-                  ? end
-                  : Math.min(end, Math.round(start - 1 + (totalPages * accumulatedWeight) / totalWeight));
-              validIdx++;
-
-              if (targetEnd < currentCursor) targetEnd = currentCursor;
-
-              const amount = targetEnd - currentCursor + 1;
+              const amount = a.to - a.from + 1;
               const defaultRangeText =
-                currentCursor === targetEnd
-                  ? `${currentCursor}${displayUnit} (1${displayUnit})`
-                  : `${currentCursor}~${targetEnd}${displayUnit} (${amount}${displayUnit})`;
+                a.from === a.to
+                  ? `${a.from}${displayUnit} (1${displayUnit})`
+                  : `${a.from}~${a.to}${displayUnit} (${amount}${displayUnit})`;
 
               const taskId = `${book.id}_d${slot.dayObj.dayIndex}`;
               const override = plan.customTaskOverrides[taskId];
@@ -2179,8 +2216,6 @@
                   rangeText: finalRange
                 });
               }
-
-              currentCursor = targetEnd + 1;
             });
           }
         });
@@ -2631,8 +2666,6 @@
             tasksHtml = visibleTasks.map((task) => {
               const color = SUBJECT_COLORS[task.colorIdx % SUBJECT_COLORS.length];
               const isDone = !!plan.completedTasks[task.id];
-              const safeBook = escapeHtml(task.bookTitle).replace(/'/g, "\\'");
-              const safeRange = escapeHtml(task.rangeText).replace(/'/g, "\\'");
 
               if (task.isEbbinghausReview) {
                 return `
@@ -2694,7 +2727,16 @@
                       </p>
                     </div>
                   </div>
-                  <button type="button" onclick="openTaskEditModal('${editMode}', '${d.isoStr}', '${task.id}', '${task.subjectId}', '${safeBook}', '${safeRange}', '${task.bookId || ''}', ${!!task.isSelectedCurriculumReview})"
+                  <button type="button"
+                    data-edit-mode="${editMode}"
+                    data-iso="${d.isoStr}"
+                    data-task-id="${escapeHtml(task.id)}"
+                    data-sub-id="${escapeHtml(task.subjectId)}"
+                    data-book-title="${escapeHtml(task.bookTitle)}"
+                    data-range-text="${escapeHtml(task.rangeText)}"
+                    data-book-id="${escapeHtml(task.bookId || '')}"
+                    data-is-sel-rev="${!!task.isSelectedCurriculumReview}"
+                    onclick="openTaskEditModalFromBtn(this)"
                     class="opacity-70 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-2 right-2 p-1 rounded-md bg-white/90 text-slate-500 hover:text-indigo-600 shadow-2xs transition no-print"
                     title="이 날 분량/내용 직접 수정 또는 이 교재만 뒤로 미루기">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
