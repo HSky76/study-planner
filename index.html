@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>맞춤형 주간 학습 계획표 생성기</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background-color: #ffffff !important; }
+      .print-break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+  <!-- 알림 토스트 메시지 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- 커스텀 확인 모달 (alert/confirm 대체) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">확인</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">취소</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 목차/단원명 일괄 입력 모달 (커리큘럼 모드 - 단원별 진도/복습 독립 선택 지원) -->
+  <div id="curriculum-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-100 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <h3 class="text-lg font-bold text-slate-900">단원·강의 목차 및 진도·복습 선택</h3>
+        <span id="curriculum-modal-book-title" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 truncate max-w-[220px]"></span>
+      </div>
+
+      <!-- 상단 안내 및 빠른 일괄 적용 툴바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 mb-3 shrink-0">
+        <p class="text-xs text-slate-600 leading-snug">
+          아래 텍스트에 전체 목차를 입력하면 우측에서 각 단원의 <strong>[진도]</strong>와 <strong>[복습]</strong> 포함 여부를 따로 체크할 수 있습니다.
+        </p>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="applyCurriculumPreset('all_study')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">전체 진도</button>
+          <button type="button" onclick="applyCurriculumPreset('all_review')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-violet-50 hover:text-violet-700 transition">전체 복습</button>
+          <button type="button" onclick="applyCurriculumPreset('split_half')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition" title="앞 절반은 복습 전용, 뒷 절반은 신규 진도로 자동 설정">전반 복습 / 후반 진도</button>
+          <button type="button" onclick="applyCurriculumPreset('clear_all')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-400 hover:text-rose-600 transition">전체 해제</button>
+        </div>
+      </div>
+
+      <!-- 좌우 2단 분할: 좌측 원문 입력 / 우측 단원별 진도·복습 독립 체크리스트 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 min-h-0 flex-1 overflow-hidden">
+        <div class="md:col-span-5 flex flex-col min-h-0">
+          <label for="curriculum-textarea" class="text-[11px] font-bold text-slate-600 mb-1">1. 전체 목차 입력 (줄바꿈 구분)</label>
+          <textarea id="curriculum-textarea" rows="10"
+            placeholder="예시:&#10;Ch01 be동사&#10;Ch02 일반동사&#10;Ch03 과거시제&#10;Ch04 미래시제&#10;Ch05 문장의 구조"
+            class="w-full flex-1 p-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed resize-none"></textarea>
+        </div>
+
+        <div class="md:col-span-7 flex flex-col min-h-0">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-slate-600">2. 단원별 배치 선택</span>
+            <div class="flex items-center gap-3 pr-2 text-[11px] font-bold">
+              <span class="text-indigo-600">신규진도</span>
+              <span class="text-violet-600">선택복습</span>
+            </div>
+          </div>
+          <div id="curriculum-checklist-container" class="flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/40 divide-y divide-slate-100 p-1">
+            <!-- 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3 shrink-0">
+        <span id="curriculum-line-count" class="text-xs font-semibold text-indigo-600">진도 0개 · 선택복습 0개</span>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <label for="curriculum-per-day" class="text-xs font-medium text-slate-600">진도 하루:</label>
+            <select id="curriculum-per-day" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-semibold bg-slate-50">
+              <option value="1">1개씩</option>
+              <option value="2">2개씩</option>
+              <option value="3">3개씩</option>
+              <option value="4">4개씩</option>
+              <option value="5">5개씩</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="curriculum-review-per-day" class="text-xs font-medium text-violet-700">복습 하루:</label>
+            <select id="curriculum-review-per-day" class="px-2 py-1 rounded-lg border border-violet-200 text-xs font-semibold bg-violet-50/60 text-violet-800">
+              <option value="1">1개씩</option>
+              <option value="2">2개씩</option>
+              <option value="3">3개씩</option>
+              <option value="4">4개씩</option>
+              <option value="5">5개씩</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100 shrink-0">
+        <button type="button" onclick="closeCurriculumModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">취소</button>
+        <button type="button" onclick="saveCurriculumModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">목차 저장 및 반영</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 날짜별 학습 항목 직접 수정/추가 모달 (Custom Override) -->
+  <div id="task-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="task-edit-modal-title" class="text-lg font-bold text-slate-900">일정 직접 수정</h3>
+        <span id="task-edit-date-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700"></span>
+      </div>
+
+      <div class="space-y-3.5">
+        <!-- 새 일정 추가 시 과목 선택 -->
+        <div id="task-edit-subject-wrap" class="hidden">
+          <label for="task-edit-subject" class="block text-xs font-semibold text-slate-600 mb-1">과목 선택</label>
+          <select id="task-edit-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <div>
+          <label for="task-edit-book-title" class="block text-xs font-semibold text-slate-600 mb-1">교재 / 활동명</label>
+          <input type="text" id="task-edit-book-title" placeholder="예: 개념원리 수학 I 또는 주간 오답복습"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="task-edit-range-text" class="block text-xs font-semibold text-slate-600 mb-1">학습 분량 / 단원 내용 (직접 입력)</label>
+          <input type="text" id="task-edit-range-text" placeholder="예: p.10~25, 1-1 ~ 1-2 복습, 휴식"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1">수동으로 수정한 내용은 기간이나 설정을 다시 계산해도 유지됩니다.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="task-edit-reset-btn" onclick="resetSingleTaskOverride()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 transition">
+            자동 배분 복원
+          </button>
+          <button type="button" id="task-edit-delete-btn" onclick="hideOrDeleteTask()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+            이 날 일정 제외
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeTaskEditModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">취소</button>
+          <button type="button" onclick="saveTaskEditModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:h-16 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">맞춤형 주간 학습 계획표</h1>
+          <p class="text-xs text-slate-500 hidden md:block">과목별 다중 교재 분량 배분 및 학기·방학 모드 관리</p>
+        </div>
+      </div>
+
+      <!-- 중앙: 학기 중 / 방학 모드 전환 스위처 -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button type="button" id="mode-btn-semester" onclick="switchMode('semester')" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>학기 중 모드</span>
+        </button>
+        <button type="button" id="mode-btn-vacation" onclick="switchMode('vacation')" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span>방학 모드</span>
+        </button>
+      </div>
+
+      <!-- 우측 액션 버튼 -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition shadow-2xs" title="엑셀(CSV) 파일로 저장">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>CSV</span>
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 transition shadow-2xs" title="인쇄 또는 PDF 저장">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span class="hidden sm:inline">인쇄 / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. 기간 및 상세 설정 + 전체 진도율 요약 카드 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+      <!-- 기간 및 상세 설정 (7칸) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">1</span>
+            <span id="section1-mode-title">학기 중 모드</span> · 기간 및 비중 설정
+          </h2>
+          <span id="date-range-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            계산 중...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- 시작일 -->
+          <div>
+            <label for="start-date" class="block text-xs font-semibold text-slate-600 mb-1.5">전체 기준 시작일</label>
+            <input type="date" id="start-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50" />
+          </div>
+
+          <!-- 목표 기간 (주) -->
+          <div>
+            <label for="duration-weeks" class="block text-xs font-semibold text-slate-600 mb-1.5">전체 달력 범위 (주 단위)</label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="duration-weeks" min="1" max="52" value="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50" />
+              <span class="text-sm font-medium text-slate-600 shrink-0">주</span>
+            </div>
+            <!-- 빠른 기간 선택 버튼 -->
+            <div class="flex gap-1.5 mt-2">
+              <button type="button" onclick="setWeeks(2)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">2주</button>
+              <button type="button" onclick="setWeeks(3)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">3주</button>
+              <button type="button" onclick="setWeeks(4)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">4주</button>
+              <button type="button" onclick="setWeeks(6)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">6주</button>
+              <button type="button" onclick="setWeeks(8)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">8주</button>
+            </div>
+          </div>
+
+          <!-- 주말 비중 설정 -->
+          <div>
+            <label for="weekend-mode" class="block text-xs font-semibold text-slate-600 mb-1.5">주말(토·일) 학습 방식</label>
+            <select id="weekend-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50">
+              <option value="equal">평일과 동일하게 진도 배분</option>
+              <option value="heavy">주말 집중 (평일의 1.5배 분량)</option>
+              <option value="review">주말은 주간 복습 & 휴식 (진도 X)</option>
+            </select>
+            <p id="weekend-mode-desc" class="text-[11px] text-slate-500 mt-1.5 leading-tight">
+              체크된 요일에 균등하게 진도를 나눕니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 에빙하우스 망각곡선 기반 자동 복습 설정 바 -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="ebbinghaus-enabled" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+            <div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">에빙하우스 망각곡선 복습 추천 자동 배치</span>
+              <p class="text-[11px] text-slate-500">진도 학습일 기준으로 추천 복습 카드를 자동 생성하며, 못 한 복습은 <strong>미루기</strong> 또는 <strong>삭제</strong>할 수 있습니다.</p>
+            </div>
+          </label>
+          <div id="ebbinghaus-preset-wrap" class="flex items-center gap-2 shrink-0">
+            <label for="ebbinghaus-preset" class="text-xs font-semibold text-slate-600">복습 주기:</label>
+            <select id="ebbinghaus-preset" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1,3,7,14">표준 (1·3·7·14일 후)</option>
+              <option value="1,4,7">단기 집중 (1·4·7일 후)</option>
+              <option value="1,7,30">장기 기억 (1·7·30일 후)</option>
+              <option value="1,3">핵심 2회 (1·3일 후)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 실시간 진도율 요약 대시보드 (5칸) -->
+      <div id="summary-dashboard-card" class="lg:col-span-5 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between transition-colors duration-300">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span id="dashboard-mode-badge" class="text-xs font-semibold tracking-wider bg-white/20 px-2.5 py-0.5 rounded-md text-white">학기 중 모드 달성률</span>
+            <span id="completed-count-text" class="text-xs font-medium bg-white/15 px-2.5 py-1 rounded-full">0 / 0 완료</span>
+          </div>
+          <div class="flex items-baseline gap-2 my-1">
+            <span id="progress-percentage" class="text-4xl font-bold tracking-tight">0%</span>
+            <span class="text-sm text-white/80">완료됨</span>
+          </div>
+          <!-- 프로그레스 바 -->
+          <div class="w-full bg-black/20 rounded-full h-3 mt-3 overflow-hidden">
+            <div id="progress-bar" class="bg-emerald-400 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <!-- 과목별 미니 달성률 칩 리스트 -->
+          <div id="subject-progress-chips" class="flex flex-wrap gap-1.5 mt-3">
+            <!-- 동적 렌더링 -->
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between text-xs text-white/90">
+          <span>과목 <strong id="summary-subject-count" class="text-white font-semibold">2개</strong> · 교재 <strong id="summary-book-count" class="text-white font-semibold">5권</strong></span>
+          <span>총 <strong id="summary-total-days" class="text-white font-semibold">28일</strong></span>
+          <div class="flex items-center gap-3">
+            <button type="button" id="reset-overrides-btn" onclick="resetAllOverrides()" class="hidden underline hover:text-white transition">수동수정 초기화</button>
+            <button type="button" onclick="resetCompletedChecks()" class="underline hover:text-white transition">체크 초기화</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 과목 및 교재 2단 계층 관리 섹션 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">2</span>
+            과목 및 교재 목록 관리
+            <span id="subject-section-summary-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+          </h2>
+          <p id="subject-section-desc" class="text-xs text-slate-500 mt-1">과목별 또는 교재별로 <strong>개별 시작일·종료일</strong>을 다르게 지정할 수 있으며, 종료 후 남은 기간은 공란으로 유지되거나 다음 교재를 이어서 배치할 수 있습니다.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="subject-section-actions" class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyFromOtherMode()" id="copy-other-mode-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition">
+              다른 모드 과목 가져오기
+            </button>
+            <button type="button" onclick="loadDefaultForCurrentMode()" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+              현재 모드 기본값 복원
+            </button>
+            <button type="button" onclick="addSubject()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-2xs">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>새 과목 추가</span>
+            </button>
+          </div>
+          <!-- 과목 설정 접기/펼치기 토글 버튼 -->
+          <button type="button" id="toggle-subjects-btn" onclick="toggleSubjectSection()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition">
+            <span id="toggle-subjects-text">목록 접기</span>
+            <svg id="toggle-subjects-icon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 접기/펼치기 대상 본문 -->
+      <div id="subject-section-body" class="mt-5">
+        <!-- 과목 카드 그리드 컨테이너 (2단 계층 구조) -->
+        <div id="subject-cards-container" class="space-y-4">
+          <!-- 자바스크립트로 과목 카드 및 하위 교재 행 동적 렌더링 -->
+        </div>
+
+        <!-- 과목이 없을 때 안내 메시지 -->
+        <div id="empty-subject-state" class="hidden py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+          <p class="text-sm text-slate-500 mb-3">현재 모드에 등록된 과목이 없습니다.</p>
+          <button type="button" onclick="addSubject()" class="px-4 py-2 rounded-xl text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition">
+            + 첫 번째 과목 추가하기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 생성된 주간/일별 학습 계획표 섹션 -->
+    <section class="space-y-4">
+      <!-- 인쇄용 헤더 (화면에서는 숨김, 인쇄 시에만 표시) -->
+      <div class="hidden print-only mb-4 border-b-2 border-slate-800 pb-3">
+        <h1 id="print-title" class="text-xl font-bold">맞춤형 주간 학습 계획표</h1>
+        <p id="print-subtitle" class="text-sm text-slate-600 mt-1"></p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">3</span>
+            주차별 맞춤형 학습 계획표
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">날짜 상단의 <strong>휴식 아이콘</strong>으로 데이오프(진도 자동 순연)를 지정하거나, <strong>하루 미루기</strong>로 밀린 진도를 일괄 이동할 수 있습니다.</p>
+        </div>
+
+        <!-- 진도만 보기 / 복습 포함 보기 + 진도 미루기 / 당기기 + 주차 필터 탭 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 복습 표시 필터 토글 -->
+          <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1">
+            <button type="button" id="filter-view-all-btn" onclick="setScheduleViewFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition">
+              복습 포함 보기
+            </button>
+            <button type="button" id="filter-view-study-btn" onclick="setScheduleViewFilter('study_only')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+              오늘 진도만 보기
+            </button>
+          </div>
+
+          <div class="inline-flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-2xs">
+            <button type="button" onclick="shiftScheduleOffset(-1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition" title="전체 진도를 하루씩 앞으로 당기기">
+              ◀ 하루 당기기
+            </button>
+            <span id="shift-offset-badge" class="hidden px-2 py-0.5 mx-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">
+              +0일 순연됨
+            </span>
+            <button type="button" onclick="shiftScheduleOffset(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition" title="진도가 밀렸을 때 전체 일정을 하루씩 뒤로 미루기">
+              하루 뒤로 미루기 ▶
+            </button>
+          </div>
+
+          <div id="week-filter-tabs" class="flex flex-wrap items-center gap-1.5">
+            <!-- 동적 생성 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 주차별 그리드 컨테이너 -->
+      <div id="schedule-container" class="space-y-8">
+        <!-- 주차별 달력/표가 렌더링됨 -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 상태 관리 및 기본 상수 정의 (학기 중 / 방학 2개 모드 독립 저장)
+    // =========================================================================
+    const STORAGE_KEY = 'vibe_weekly_study_planner_v3';
+
+    // 요일 인덱스 (0: 월, 1: 화, 2: 수, 3: 목, 4: 금, 5: 토, 6: 일)
+    const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
+
+    // 과목별 구분을 위한 컬러 팔레트
+    const SUBJECT_COLORS = [
+      { id: 'indigo', label: '인디고', bg: 'bg-indigo-50', headerBg: 'bg-indigo-50/70', border: 'border-indigo-200', text: 'text-indigo-700', badgeBg: 'bg-indigo-100 text-indigo-800', dot: 'bg-indigo-500' },
+      { id: 'emerald', label: '에메랄드', bg: 'bg-emerald-50', headerBg: 'bg-emerald-50/70', border: 'border-emerald-200', text: 'text-emerald-700', badgeBg: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' },
+      { id: 'rose', label: '로즈', bg: 'bg-rose-50', headerBg: 'bg-rose-50/70', border: 'border-rose-200', text: 'text-rose-700', badgeBg: 'bg-rose-100 text-rose-800', dot: 'bg-rose-500' },
+      { id: 'amber', label: '앰버', bg: 'bg-amber-50', headerBg: 'bg-amber-50/70', border: 'border-amber-200', text: 'text-amber-700', badgeBg: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+      { id: 'sky', label: '스카이', bg: 'bg-sky-50', headerBg: 'bg-sky-50/70', border: 'border-sky-200', text: 'text-sky-700', badgeBg: 'bg-sky-100 text-sky-800', dot: 'bg-sky-500' },
+      { id: 'purple', label: '퍼플', bg: 'bg-purple-50', headerBg: 'bg-purple-50/70', border: 'border-purple-200', text: 'text-purple-700', badgeBg: 'bg-purple-100 text-purple-800', dot: 'bg-purple-500' },
+      { id: 'teal', label: '틸', bg: 'bg-teal-50', headerBg: 'bg-teal-50/70', border: 'border-teal-200', text: 'text-teal-700', badgeBg: 'bg-teal-100 text-teal-800', dot: 'bg-teal-500' },
+      { id: 'orange', label: '오렌지', bg: 'bg-orange-50', headerBg: 'bg-orange-50/70', border: 'border-orange-200', text: 'text-orange-700', badgeBg: 'bg-orange-100 text-orange-800', dot: 'bg-orange-500' }
+    ];
+
+    // 오늘 날짜를 YYYY-MM-DD 포맷으로 반환
+    function getTodayISO() {
+      const today = new Date();
+      const offset = today.getTimezoneOffset() * 60000;
+      return new Date(today.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    // [학기 중 모드] 기본 데이터: 매일 영어·수학 집중 (범위 배분 + 목차 일괄 입력 혼합 예시)
+    function getDefaultSemesterPlan() {
+      return {
+        startDate: getTodayISO(),
+        weeks: 4,
+        weekendMode: 'equal',
+        selectedWeekFilter: 'all',
+        scheduleOffsetDays: 0, // 진도 하루씩 뒤로 미루기/당기기 누적 일수
+        dayOffs: {},           // { [isoDateStr]: true } 특정 날짜 데이오프(휴식/일시정지)
+        ebbinghausEnabled: true,
+        ebbinghausIntervals: [1, 3, 7, 14],
+        reviewActions: {},     // { [reviewId]: { deleted?: boolean, shiftDays?: number } }
+        completedTasks: {},
+        taskOverrides: {}, // { [taskId]: { hidden?: boolean, bookTitle?: string, rangeText?: string } }
+        customTasks: [],   // [{ id, dayIndex, subjectId, bookTitle, rangeText }]
+        subjects: [
+          {
+            id: 'sem_eng',
+            name: '영어',
+            colorIdx: 1, // emerald
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              {
+                id: 'sem_eng_b1',
+                title: '천일문 핵심 구문',
+                mode: 'curriculum',
+                startNum: 1,
+                endNum: 120,
+                unit: '강',
+                customUnit: '',
+                curriculumText: 'Ch.01 주어의 이해\nCh.02 목적어의 이해\nCh.03 보어의 이해\nCh.04 시제와 조동사\nCh.05 수동태 구문\nCh.06 부정사 구문\nCh.07 동명사 구문\nCh.08 분사 및 분사구문\nCh.09 관계사절 기본\nCh.10 관계사절 심화\nCh.11 접속사와 명사절\nCh.12 가정법과 특수구문',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [true, false, true, false, true, false, false]
+              },
+              {
+                id: 'sem_eng_b2',
+                title: '자이스토리 영어 독해 기출',
+                mode: 'range',
+                startNum: 1,
+                endNum: 160,
+                unit: 'p',
+                customUnit: '',
+                curriculumText: '',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [true, true, true, true, true, true, false]
+              },
+              {
+                id: 'sem_eng_b3',
+                title: '워드마스터 수능 2000',
+                mode: 'range',
+                startNum: 1,
+                endNum: 28,
+                unit: 'Day',
+                customUnit: '',
+                curriculumText: '',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [true, true, true, true, true, true, true]
+              }
+            ]
+          },
+          {
+            id: 'sem_math',
+            name: '수학',
+            colorIdx: 0, // indigo
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              {
+                id: 'sem_math_b1',
+                title: '개념원리 공통수학 단원목차',
+                mode: 'curriculum',
+                startNum: 1,
+                endNum: 180,
+                unit: '단원',
+                customUnit: '',
+                curriculumText: '1-1 다항식의 연산\n1-2 나머지정리와 인수분해\n2-1 복소수\n2-2 이차방정식\n2-3 이차방정식과 이차함수\n2-4 여러 가지 방정식\n3-1 일차부등식\n3-2 이차부등식\n3-3 연립이차부등식\n4-1 평면좌표와 직선의 방정식\n4-2 원의 방정식\n4-3 도형의 이동',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [true, false, true, false, true, false, false]
+              },
+              {
+                id: 'sem_math_b2',
+                title: '쎈 수학 B단계 유형',
+                mode: 'range',
+                startNum: 1,
+                endNum: 140,
+                unit: 'p',
+                customUnit: '',
+                curriculumText: '',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [true, true, true, true, true, true, false]
+              },
+              {
+                id: 'sem_math_b3',
+                title: '일품 고난도 심화',
+                mode: 'range',
+                startNum: 1,
+                endNum: 12,
+                unit: '단원',
+                customUnit: '',
+                curriculumText: '',
+                itemsPerDay: 1,
+                customDateEnabled: false,
+                startDate: '',
+                endDate: '',
+                days: [false, true, false, true, false, true, false]
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    // [방학 모드] 기본 데이터: 최대 6과목 확장
+    function getDefaultVacationPlan() {
+      return {
+        startDate: getTodayISO(),
+        weeks: 4,
+        weekendMode: 'equal',
+        selectedWeekFilter: 'all',
+        scheduleOffsetDays: 0,
+        dayOffs: {},
+        ebbinghausEnabled: true,
+        ebbinghausIntervals: [1, 3, 7, 14],
+        reviewActions: {},
+        completedTasks: {},
+        taskOverrides: {},
+        customTasks: [],
+        subjects: [
+          {
+            id: 'vac_kor',
+            name: '국어',
+            colorIdx: 2,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_kor_b1', title: '마더텅 수능기출 문학', mode: 'range', startNum: 1, endNum: 200, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, false, true, false, true, false, false] },
+              { id: 'vac_kor_b2', title: '매3비 매일 비문학', mode: 'range', startNum: 1, endNum: 24, unit: 'Day', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, true, true, true, true, true, false] }
+            ]
+          },
+          {
+            id: 'vac_math',
+            name: '수학',
+            colorIdx: 0,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_math_b1', title: '수학의 정석 기본편', mode: 'range', startNum: 1, endNum: 240, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, true, true, true, true, false, false] },
+              { id: 'vac_math_b2', title: '쎈 수학 유형편', mode: 'range', startNum: 1, endNum: 180, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, true, true, true, true, true, false] },
+              { id: 'vac_math_b3', title: '기출문제집 4점 집중', mode: 'range', startNum: 1, endNum: 15, unit: '단원', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [false, false, true, false, false, true, false] }
+            ]
+          },
+          {
+            id: 'vac_eng',
+            name: '영어',
+            colorIdx: 1,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_eng_b1', title: '어법끝 실전편', mode: 'range', startNum: 1, endNum: 120, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [false, true, false, true, false, true, false] },
+              { id: 'vac_eng_b2', title: '수능특강 영어 독해연습', mode: 'range', startNum: 1, endNum: 160, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, true, true, true, true, false, false] },
+              { id: 'vac_eng_b3', title: '능률보카 어원편', mode: 'range', startNum: 1, endNum: 40, unit: 'Day', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, true, true, true, true, true, false] }
+            ]
+          },
+          {
+            id: 'vac_sci1',
+            name: '탐구 1',
+            colorIdx: 4,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_sci1_b1', title: '완자 개념완성', mode: 'range', startNum: 1, endNum: 160, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [false, true, false, true, false, true, false] },
+              { id: 'vac_sci1_b2', title: '기출 픽 문제편', mode: 'range', startNum: 1, endNum: 100, unit: 'p', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [false, false, true, false, false, true, false] }
+            ]
+          },
+          {
+            id: 'vac_sci2',
+            name: '탐구 2',
+            colorIdx: 5,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_sci2_b1', title: '개념완성 인강 및 교재', mode: 'range', startNum: 1, endNum: 32, unit: '강', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [true, false, true, false, false, true, false] }
+            ]
+          },
+          {
+            id: 'vac_hist',
+            name: '한국사',
+            colorIdx: 3,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            books: [
+              { id: 'vac_hist_b1', title: '별별한국사 개념완성', mode: 'range', startNum: 1, endNum: 36, unit: '강', customUnit: '', curriculumText: '', itemsPerDay: 1, customDateEnabled: false, startDate: '', endDate: '', days: [false, false, false, false, true, true, false] }
+            ]
+          }
+        ]
+      };
+    }
+
+    // 전체 애플리케이션 상태
+    let rootState = {
+      activeMode: 'semester',
+      isSubjectSectionCollapsed: false,
+      scheduleViewFilter: 'all', // 'all' | 'study_only'
+      plans: {
+        semester: getDefaultSemesterPlan(),
+        vacation: getDefaultVacationPlan()
+      }
+    };
+
+    function getActivePlan() {
+      return rootState.plans[rootState.activeMode];
+    }
+
+    function normalizePlanData(rawPlan, fallbackFactory) {
+      const base = fallbackFactory();
+      const plan = Object.assign({}, base, rawPlan || {});
+      plan.dayOffs = plan.dayOffs && typeof plan.dayOffs === 'object' ? plan.dayOffs : {};
+      plan.reviewActions = plan.reviewActions && typeof plan.reviewActions === 'object' ? plan.reviewActions : {};
+      plan.completedTasks = plan.completedTasks && typeof plan.completedTasks === 'object' ? plan.completedTasks : {};
+      plan.taskOverrides = plan.taskOverrides && typeof plan.taskOverrides === 'object' ? plan.taskOverrides : {};
+      plan.customTasks = Array.isArray(plan.customTasks) ? plan.customTasks : [];
+      plan.ebbinghausIntervals = Array.isArray(plan.ebbinghausIntervals) && plan.ebbinghausIntervals.length > 0
+        ? plan.ebbinghausIntervals
+        : [1, 3, 7, 14];
+
+      if (Array.isArray(plan.subjects)) {
+        plan.subjects = plan.subjects.map((sub, sIdx) => ({
+          id: sub.id || ('sub_' + Date.now() + '_' + sIdx),
+          name: sub.name || '새 과목',
+          colorIdx: typeof sub.colorIdx === 'number' ? sub.colorIdx : (sIdx % SUBJECT_COLORS.length),
+          customDateEnabled: !!sub.customDateEnabled,
+          startDate: sub.startDate || '',
+          endDate: sub.endDate || '',
+          books: Array.isArray(sub.books) ? sub.books.map((bk, bIdx) => ({
+            id: bk.id || ('book_' + Date.now() + '_' + bIdx),
+            title: bk.title || '새 교재',
+            mode: bk.mode === 'curriculum' ? 'curriculum' : 'range',
+            startNum: Number(bk.startNum) || 1,
+            endNum: Number(bk.endNum) || 100,
+            unit: bk.unit || 'p',
+            customUnit: bk.customUnit || '',
+            curriculumText: bk.curriculumText || '',
+            curriculumSelections: bk.curriculumSelections && typeof bk.curriculumSelections === 'object' ? bk.curriculumSelections : null,
+            itemsPerDay: Math.max(1, Number(bk.itemsPerDay) || 1),
+            reviewItemsPerDay: Math.max(1, Number(bk.reviewItemsPerDay) || 1),
+            customDateEnabled: !!bk.customDateEnabled,
+            startDate: bk.startDate || '',
+            endDate: bk.endDate || '',
+            days: Array.isArray(bk.days) && bk.days.length === 7 ? bk.days : [true, true, true, true, true, false, false]
+          })) : []
+        }));
+      } else {
+        plan.subjects = base.subjects;
+      }
+      return plan;
+    }
+
+    // =========================================================================
+    // 2. 로컬 스토리지 저장 / 불러오기 및 UI 알림 헬퍼
+    // =========================================================================
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState));
+      } catch (e) {
+        console.error('로컬 스토리지 저장 오류:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.plans) {
+            rootState.activeMode = parsed.activeMode === 'vacation' ? 'vacation' : 'semester';
+            rootState.isSubjectSectionCollapsed = !!parsed.isSubjectSectionCollapsed;
+            rootState.scheduleViewFilter = parsed.scheduleViewFilter === 'study_only' ? 'study_only' : 'all';
+            rootState.plans.semester = normalizePlanData(parsed.plans.semester || {}, getDefaultSemesterPlan);
+            rootState.plans.vacation = normalizePlanData(parsed.plans.vacation || {}, getDefaultVacationPlan);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('로컬 스토리지 불러오기 오류:', e);
+      }
+      rootState = {
+        activeMode: 'semester',
+        isSubjectSectionCollapsed: false,
+        scheduleViewFilter: 'all',
+        plans: {
+          semester: getDefaultSemesterPlan(),
+          vacation: getDefaultVacationPlan()
+        }
+      };
+      saveState();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-800';
+      toast.className = `${bgClass} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300 opacity-0 translate-y-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 3. 모드 전환 및 상단 설정 컨트롤
+    // =========================================================================
+    function switchMode(mode) {
+      if (mode !== 'semester' && mode !== 'vacation') return;
+      rootState.activeMode = mode;
+      saveState();
+      syncControlsWithActivePlan();
+      renderAll();
+      showToast(mode === 'semester' ? '학기 중 모드로 전환되었습니다.' : '방학 모드로 전환되었습니다.');
+    }
+
+    function syncControlsWithActivePlan() {
+      const plan = getActivePlan();
+      const isSemester = rootState.activeMode === 'semester';
+
+      applySubjectSectionCollapseUI();
+      applyScheduleViewFilterUI();
+
+      const semBtn = document.getElementById('mode-btn-semester');
+      const vacBtn = document.getElementById('mode-btn-vacation');
+      if (isSemester) {
+        semBtn.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-2xs transition';
+        vacBtn.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        vacBtn.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-600 shadow-2xs transition';
+        semBtn.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+
+      const dashCard = document.getElementById('summary-dashboard-card');
+      dashCard.className = isSemester
+        ? 'lg:col-span-5 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between transition-colors duration-300'
+        : 'lg:col-span-5 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between transition-colors duration-300';
+
+      document.getElementById('section1-mode-title').textContent = isSemester ? '학기 중 모드' : '방학 모드';
+      document.getElementById('dashboard-mode-badge').textContent = isSemester ? '학기 중 모드 달성률' : '방학 모드 달성률';
+
+      document.getElementById('start-date').value = plan.startDate;
+      document.getElementById('duration-weeks').value = plan.weeks;
+      document.getElementById('weekend-mode').value = plan.weekendMode;
+
+      const descMap = {
+        equal: '체크된 요일에 균등하게 진도를 나눕니다.',
+        heavy: '주말(토·일)에는 평일보다 1.5배 많은 분량을 배정합니다.',
+        review: '주말에는 진도를 나가지 않고 주간 복습 및 휴식일로 비워둡니다.'
+      };
+      document.getElementById('weekend-mode-desc').textContent = descMap[plan.weekendMode] || '';
+
+      document.getElementById('ebbinghaus-enabled').checked = !!plan.ebbinghausEnabled;
+      document.getElementById('ebbinghaus-preset').value = (plan.ebbinghausIntervals || [1, 3, 7, 14]).join(',');
+      document.getElementById('ebbinghaus-preset-wrap').style.opacity = plan.ebbinghausEnabled ? '1' : '0.45';
+    }
+
+    // 과목 설정 영역 접기/펼치기 토글
+    function toggleSubjectSection() {
+      rootState.isSubjectSectionCollapsed = !rootState.isSubjectSectionCollapsed;
+      saveState();
+      applySubjectSectionCollapseUI();
+    }
+
+    function applySubjectSectionCollapseUI() {
+      const collapsed = !!rootState.isSubjectSectionCollapsed;
+      const bodyEl = document.getElementById('subject-section-body');
+      const actionsEl = document.getElementById('subject-section-actions');
+      const descEl = document.getElementById('subject-section-desc');
+      const textEl = document.getElementById('toggle-subjects-text');
+      const iconEl = document.getElementById('toggle-subjects-icon');
+
+      if (!bodyEl) return;
+      if (collapsed) {
+        bodyEl.classList.add('hidden');
+        actionsEl.classList.add('hidden');
+        descEl.classList.add('hidden');
+        textEl.textContent = '과목 설정 펼치기';
+        iconEl.style.transform = 'rotate(180deg)';
+      } else {
+        bodyEl.classList.remove('hidden');
+        actionsEl.classList.remove('hidden');
+        descEl.classList.remove('hidden');
+        textEl.textContent = '목록 접기';
+        iconEl.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // [오늘 진도만 보기 / 복습 포함 보기] 필터 전환
+    function setScheduleViewFilter(filterType) {
+      rootState.scheduleViewFilter = filterType === 'study_only' ? 'study_only' : 'all';
+      saveState();
+      applyScheduleViewFilterUI();
+      renderSchedule();
+    }
+
+    function applyScheduleViewFilterUI() {
+      const isStudyOnly = rootState.scheduleViewFilter === 'study_only';
+      const allBtn = document.getElementById('filter-view-all-btn');
+      const studyBtn = document.getElementById('filter-view-study-btn');
+      if (!allBtn || !studyBtn) return;
+
+      if (isStudyOnly) {
+        studyBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition';
+        allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+      } else {
+        allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition';
+        studyBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function setWeeks(num) {
+      const plan = getActivePlan();
+      plan.weeks = Math.max(1, Math.min(52, Number(num) || 4));
+      plan.selectedWeekFilter = 'all';
+      saveState();
+      syncControlsWithActivePlan();
+      renderAll();
+    }
+
+    function shiftScheduleOffset(delta) {
+      const plan = getActivePlan();
+      plan.scheduleOffsetDays = (plan.scheduleOffsetDays || 0) + delta;
+      saveState();
+      renderAll();
+      showToast(delta > 0 ? '전체 진도를 하루 뒤로 미뤘습니다.' : '전체 진도를 하루 앞으로 당겼습니다.');
+    }
+
+    function toggleDayOff(isoStr) {
+      const plan = getActivePlan();
+      if (plan.dayOffs[isoStr]) {
+        delete plan.dayOffs[isoStr];
+        showToast(`${isoStr} 데이오프가 해제되었습니다.`);
+      } else {
+        plan.dayOffs[isoStr] = true;
+        showToast(`${isoStr}을(를) 데이오프로 지정했습니다. 진도가 다음 학습일로 순연됩니다.`);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function shiftEbbinghausReview(reviewId, deltaDays) {
+      const plan = getActivePlan();
+      if (!plan.reviewActions[reviewId]) plan.reviewActions[reviewId] = {};
+      plan.reviewActions[reviewId].shiftDays = (plan.reviewActions[reviewId].shiftDays || 0) + deltaDays;
+      saveState();
+      renderSchedule();
+      showToast('복습 일정을 다음 날로 미뤘습니다.');
+    }
+
+    function deleteEbbinghausReview(reviewId) {
+      const plan = getActivePlan();
+      if (!plan.reviewActions[reviewId]) plan.reviewActions[reviewId] = {};
+      plan.reviewActions[reviewId].deleted = true;
+      saveState();
+      renderSchedule();
+      showToast('해당 복습 추천 카드를 건너뛰었습니다.');
+    }
+
+    // =========================================================================
+    // 4. 과목 및 교재 CRUD 관리
+    // =========================================================================
+    function addSubject() {
+      const plan = getActivePlan();
+      const nextColor = plan.subjects.length % SUBJECT_COLORS.length;
+      const newSub = {
+        id: 'sub_' + Date.now(),
+        name: '새 과목 ' + (plan.subjects.length + 1),
+        colorIdx: nextColor,
+        customDateEnabled: false,
+        startDate: '',
+        endDate: '',
+        books: [
+          {
+            id: 'book_' + Date.now() + '_1',
+            title: '기본 교재',
+            mode: 'range',
+            startNum: 1,
+            endNum: 100,
+            unit: 'p',
+            customUnit: '',
+            curriculumText: '',
+            itemsPerDay: 1,
+            reviewItemsPerDay: 1,
+            customDateEnabled: false,
+            startDate: '',
+            endDate: '',
+            days: [true, true, true, true, true, false, false]
+          }
+        ]
+      };
+      plan.subjects.push(newSub);
+      saveState();
+      renderAll();
+      showToast('새 과목이 추가되었습니다.');
+    }
+
+    function deleteSubject(subId) {
+      const plan = getActivePlan();
+      showConfirm('과목 삭제', '이 과목과 포함된 모든 교재를 삭제할까요?', () => {
+        plan.subjects = plan.subjects.filter(s => s.id !== subId);
+        saveState();
+        renderAll();
+        showToast('과목이 삭제되었습니다.');
+      });
+    }
+
+    function updateSubjectField(subId, field, value) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      sub[field] = value;
+      saveState();
+      renderAll();
+    }
+
+    function cycleSubjectColor(subId) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      sub.colorIdx = (sub.colorIdx + 1) % SUBJECT_COLORS.length;
+      saveState();
+      renderAll();
+    }
+
+    function addBook(subId) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      sub.books.push({
+        id: 'book_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        title: '교재 ' + (sub.books.length + 1),
+        mode: 'range',
+        startNum: 1,
+        endNum: 100,
+        unit: 'p',
+        customUnit: '',
+        curriculumText: '',
+        itemsPerDay: 1,
+        reviewItemsPerDay: 1,
+        customDateEnabled: false,
+        startDate: '',
+        endDate: '',
+        days: [true, true, true, true, true, false, false]
+      });
+      saveState();
+      renderAll();
+      showToast('새 교재가 추가되었습니다.');
+    }
+
+    function deleteBook(subId, bookId) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      sub.books = sub.books.filter(b => b.id !== bookId);
+      saveState();
+      renderAll();
+      showToast('교재가 삭제되었습니다.');
+    }
+
+    function updateBookField(subId, bookId, field, value) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      const book = sub.books.find(b => b.id === bookId);
+      if (!book) return;
+      book[field] = value;
+      saveState();
+      renderAll();
+    }
+
+    function toggleBookDay(subId, bookId, dayIdx) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      const book = sub.books.find(b => b.id === bookId);
+      if (!book) return;
+      book.days[dayIdx] = !book.days[dayIdx];
+      saveState();
+      renderAll();
+    }
+
+    function copyFromOtherMode() {
+      const otherMode = rootState.activeMode === 'semester' ? 'vacation' : 'semester';
+      const otherLabel = otherMode === 'semester' ? '학기 중 모드' : '방학 모드';
+      showConfirm('과목 목록 가져오기', `${otherLabel}의 과목 및 교재 설정을 현재 모드로 복사해 덮어쓸까요?`, () => {
+        const clonedSubjects = JSON.parse(JSON.stringify(rootState.plans[otherMode].subjects));
+        getActivePlan().subjects = clonedSubjects;
+        saveState();
+        renderAll();
+        showToast(`${otherLabel}의 과목 목록을 가져왔습니다.`, 'success');
+      });
+    }
+
+    function loadDefaultForCurrentMode() {
+      const modeLabel = rootState.activeMode === 'semester' ? '학기 중 모드' : '방학 모드';
+      showConfirm('기본값 복원', `${modeLabel}의 과목 및 일정을 초기 예시 상태로 되돌릴까요?`, () => {
+        rootState.plans[rootState.activeMode] = rootState.activeMode === 'semester'
+          ? getDefaultSemesterPlan()
+          : getDefaultVacationPlan();
+        saveState();
+        syncControlsWithActivePlan();
+        renderAll();
+        showToast('초기 기본값으로 복원되었습니다.');
+      });
+    }
+
+    function resetCompletedChecks() {
+      showConfirm('완료 체크 초기화', '현재 모드의 모든 완료 체크 표시를 해제할까요?', () => {
+        getActivePlan().completedTasks = {};
+        saveState();
+        renderAll();
+        showToast('완료 체크가 초기화되었습니다.');
+      });
+    }
+
+    function resetAllOverrides() {
+      showConfirm('수동 수정 초기화', '직접 수정하거나 추가한 일정을 모두 지우고 자동 계산 일정으로 되돌릴까요?', () => {
+        const plan = getActivePlan();
+        plan.taskOverrides = {};
+        plan.customTasks = [];
+        plan.reviewActions = {};
+        saveState();
+        renderAll();
+        showToast('수동 수정 내역이 초기화되었습니다.');
+      });
+    }
+
+    // =========================================================================
+    // 5. 단원·목차 일괄 입력 및 진도/복습 독립 선택 모달
+    // =========================================================================
+    let activeCurriculumTarget = null;
+    let tempCurriculumSelections = {};
+
+    function parseCurriculumLines(text) {
+      return String(text || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+    }
+
+    function getNormalizedCurriculumSelections(book) {
+      const lines = parseCurriculumLines(book.curriculumText);
+      const saved = book.curriculumSelections || {};
+      const result = {};
+      lines.forEach((line, idx) => {
+        if (saved[idx]) {
+          result[idx] = { study: !!saved[idx].study, review: !!saved[idx].review };
+        } else {
+          result[idx] = { study: true, review: false };
+        }
+      });
+      return result;
+    }
+
+    function openCurriculumModal(subId, bookId) {
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      const book = sub.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      activeCurriculumTarget = { subId, bookId };
+      document.getElementById('curriculum-modal-book-title').textContent = `${sub.name} · ${book.title}`;
+      document.getElementById('curriculum-textarea').value = book.curriculumText || '';
+      document.getElementById('curriculum-per-day').value = String(book.itemsPerDay || 1);
+      document.getElementById('curriculum-review-per-day').value = String(book.reviewItemsPerDay || 1);
+
+      tempCurriculumSelections = getNormalizedCurriculumSelections(book);
+      renderCurriculumChecklist();
+
+      const modal = document.getElementById('curriculum-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCurriculumModal() {
+      const modal = document.getElementById('curriculum-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeCurriculumTarget = null;
+    }
+
+    function renderCurriculumChecklist() {
+      const textarea = document.getElementById('curriculum-textarea');
+      const container = document.getElementById('curriculum-checklist-container');
+      const countLabel = document.getElementById('curriculum-line-count');
+      const lines = parseCurriculumLines(textarea.value);
+
+      if (lines.length === 0) {
+        container.innerHTML = `<div class="py-10 text-center text-xs text-slate-400">좌측 입력창에 단원이나 강의 목차를 한 줄씩 입력해 주세요.</div>`;
+        countLabel.textContent = '진도 0개 · 선택복습 0개';
+        return;
+      }
+
+      let studyCount = 0;
+      let reviewCount = 0;
+
+      container.innerHTML = lines.map((line, idx) => {
+        if (!tempCurriculumSelections[idx]) {
+          tempCurriculumSelections[idx] = { study: true, review: false };
+        }
+        const sel = tempCurriculumSelections[idx];
+        if (sel.study) studyCount++;
+        if (sel.review) reviewCount++;
+
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs hover:bg-white transition">
+            <span class="truncate font-medium text-slate-700" title="${escapeHtml(line)}">
+              <span class="text-[10px] font-bold text-slate-400 mr-1">${idx + 1}.</span>${escapeHtml(line)}
+            </span>
+            <div class="flex items-center gap-4 shrink-0 pr-1">
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input type="checkbox" ${sel.study ? 'checked' : ''} onchange="toggleCurriculumItemCheck(${idx}, 'study', this.checked)"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input type="checkbox" ${sel.review ? 'checked' : ''} onchange="toggleCurriculumItemCheck(${idx}, 'review', this.checked)"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer" />
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      countLabel.textContent = `진도 ${studyCount}개 · 선택복습 ${reviewCount}개 (총 ${lines.length}단원)`;
+    }
+
+    function toggleCurriculumItemCheck(idx, key, checked) {
+      if (!tempCurriculumSelections[idx]) {
+        tempCurriculumSelections[idx] = { study: false, review: false };
+      }
+      tempCurriculumSelections[idx][key] = checked;
+      renderCurriculumChecklist();
+    }
+
+    function applyCurriculumPreset(preset) {
+      const lines = parseCurriculumLines(document.getElementById('curriculum-textarea').value);
+      const half = Math.floor(lines.length / 2);
+      lines.forEach((_, idx) => {
+        if (preset === 'all_study') {
+          tempCurriculumSelections[idx] = { study: true, review: false };
+        } else if (preset === 'all_review') {
+          tempCurriculumSelections[idx] = { study: false, review: true };
+        } else if (preset === 'split_half') {
+          tempCurriculumSelections[idx] = idx < half
+            ? { study: false, review: true }
+            : { study: true, review: false };
+        } else if (preset === 'clear_all') {
+          tempCurriculumSelections[idx] = { study: false, review: false };
+        }
+      });
+      renderCurriculumChecklist();
+    }
+
+    function saveCurriculumModal() {
+      if (!activeCurriculumTarget) return;
+      const plan = getActivePlan();
+      const sub = plan.subjects.find(s => s.id === activeCurriculumTarget.subId);
+      const book = sub && sub.books.find(b => b.id === activeCurriculumTarget.bookId);
+      if (!book) return;
+
+      book.curriculumText = document.getElementById('curriculum-textarea').value;
+      book.itemsPerDay = Math.max(1, Number(document.getElementById('curriculum-per-day').value) || 1);
+      book.reviewItemsPerDay = Math.max(1, Number(document.getElementById('curriculum-review-per-day').value) || 1);
+      book.curriculumSelections = JSON.parse(JSON.stringify(tempCurriculumSelections));
+
+      saveState();
+      closeCurriculumModal();
+      renderAll();
+      showToast('목차 및 진도·복습 선택이 반영되었습니다.', 'success');
+    }
+
+    // =========================================================================
+    // 6. 개별 날짜 일정 직접 수정 / 추가 모달 (Custom Override)
+    // =========================================================================
+    let activeTaskEditContext = null;
+
+    function openTaskEditModal(taskId, dayIndex, defaultSubId, defaultBookTitle, defaultRangeText, isCustomNew = false) {
+      const plan = getActivePlan();
+      activeTaskEditContext = { taskId, dayIndex, isCustomNew };
+
+      const dayDate = addDaysISO(plan.startDate, dayIndex);
+      document.getElementById('task-edit-date-badge').textContent = formatKoreanDateShort(dayDate);
+      document.getElementById('task-edit-modal-title').textContent = isCustomNew ? '새 학습 일정 직접 추가' : '학습 일정 직접 수정';
+
+      const subWrap = document.getElementById('task-edit-subject-wrap');
+      const subSelect = document.getElementById('task-edit-subject');
+      if (isCustomNew) {
+        subWrap.classList.remove('hidden');
+        subSelect.innerHTML = plan.subjects.map(s =>
+          `<option value="${s.id}" ${s.id === defaultSubId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+      } else {
+        subWrap.classList.add('hidden');
+      }
+
+      const ov = !isCustomNew ? (plan.taskOverrides[taskId] || {}) : {};
+      document.getElementById('task-edit-book-title').value = ov.bookTitle !== undefined ? ov.bookTitle : defaultBookTitle;
+      document.getElementById('task-edit-range-text').value = ov.rangeText !== undefined ? ov.rangeText : defaultRangeText;
+
+      const resetBtn = document.getElementById('task-edit-reset-btn');
+      if (!isCustomNew && plan.taskOverrides[taskId]) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      const deleteBtn = document.getElementById('task-edit-delete-btn');
+      deleteBtn.textContent = isCustomNew ? '닫기' : '이 날 일정 제외';
+
+      const modal = document.getElementById('task-edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskEditModal() {
+      const modal = document.getElementById('task-edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeTaskEditContext = null;
+    }
+
+    function saveTaskEditModal() {
+      if (!activeTaskEditContext) return;
+      const plan = getActivePlan();
+      const bookTitle = document.getElementById('task-edit-book-title').value.trim() || '자율 학습';
+      const rangeText = document.getElementById('task-edit-range-text').value.trim() || '학습 진행';
+
+      if (activeTaskEditContext.isCustomNew) {
+        const subId = document.getElementById('task-edit-subject').value || (plan.subjects[0] && plan.subjects[0].id);
+        plan.customTasks.push({
+          id: 'custom_' + Date.now(),
+          dayIndex: activeTaskEditContext.dayIndex,
+          subjectId: subId,
+          bookTitle,
+          rangeText
+        });
+        showToast('새 일정이 추가되었습니다.', 'success');
+      } else {
+        const { taskId } = activeTaskEditContext;
+        const customIdx = plan.customTasks.findIndex(c => c.id === taskId);
+        if (customIdx !== -1) {
+          plan.customTasks[customIdx].bookTitle = bookTitle;
+          plan.customTasks[customIdx].rangeText = rangeText;
+        } else {
+          plan.taskOverrides[taskId] = {
+            hidden: false,
+            bookTitle,
+            rangeText
+          };
+        }
+        showToast('일정이 수정되었습니다.', 'success');
+      }
+
+      saveState();
+      closeTaskEditModal();
+      renderAll();
+    }
+
+    function resetSingleTaskOverride() {
+      if (!activeTaskEditContext || activeTaskEditContext.isCustomNew) return;
+      const plan = getActivePlan();
+      delete plan.taskOverrides[activeTaskEditContext.taskId];
+      saveState();
+      closeTaskEditModal();
+      renderAll();
+      showToast('자동 배분 일정으로 복원되었습니다.');
+    }
+
+    function hideOrDeleteTask() {
+      if (!activeTaskEditContext) return;
+      if (activeTaskEditContext.isCustomNew) {
+        closeTaskEditModal();
+        return;
+      }
+      const plan = getActivePlan();
+      const { taskId } = activeTaskEditContext;
+      const customIdx = plan.customTasks.findIndex(c => c.id === taskId);
+      if (customIdx !== -1) {
+        plan.customTasks.splice(customIdx, 1);
+      } else {
+        plan.taskOverrides[taskId] = Object.assign({}, plan.taskOverrides[taskId], { hidden: true });
+      }
+      saveState();
+      closeTaskEditModal();
+      renderAll();
+      showToast('해당 날짜의 일정이 제외되었습니다.');
+    }
+
+    // =========================================================================
+    // 7. 날짜 계산 및 핵심 스케줄 생성 알고리즘
+    // =========================================================================
+    function addDaysISO(isoDateStr, daysToAdd) {
+      const parts = isoDateStr.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2] + daysToAdd);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonBasedDayIndex(isoDateStr) {
+      const parts = isoDateStr.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const jsDay = dt.getDay();
+      return jsDay === 0 ? 6 : jsDay - 1;
+    }
+
+    function formatKoreanDateShort(isoDateStr) {
+      const parts = isoDateStr.split('-').map(Number);
+      const dayIdx = getMonBasedDayIndex(isoDateStr);
+      return `${parts[1]}/${parts[2]} (${DAY_LABELS[dayIdx]})`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getEffectiveUnitLabel(book) {
+      if (book.unit === 'custom') {
+        return (book.customUnit || '').trim() || '단위';
+      }
+      return book.unit || 'p';
+    }
+
+    // 과목 및 교재의 유효 시작일/종료일 계산
+    function resolveEffectiveDateBounds(plan, sub, book, globalEndISO) {
+      let minDate = plan.startDate;
+      let maxDate = globalEndISO;
+
+      if (sub.customDateEnabled) {
+        if (sub.startDate && sub.startDate > minDate) minDate = sub.startDate;
+        if (sub.endDate && sub.endDate < maxDate) maxDate = sub.endDate;
+      }
+      if (book.customDateEnabled) {
+        if (book.startDate && book.startDate > minDate) minDate = book.startDate;
+        if (book.endDate && book.endDate < maxDate) maxDate = book.endDate;
+      }
+      return { minDate, maxDate };
+    }
+
+    function generatePlanData() {
+      const plan = getActivePlan();
+      const offsetDays = Math.max(0, Number(plan.scheduleOffsetDays) || 0);
+      const baseTotalDays = Math.max(1, Number(plan.weeks) || 4) * 7;
+      const totalDays = baseTotalDays + offsetDays;
+      const globalEndISO = addDaysISO(plan.startDate, totalDays - 1);
+
+      const allDays = [];
+      const isoToDayIndex = {};
+
+      for (let i = 0; i < totalDays; i++) {
+        const isoStr = addDaysISO(plan.startDate, i);
+        const dayOfWeek = getMonBasedDayIndex(isoStr);
+        const isDayOff = !!plan.dayOffs[isoStr];
+        isoToDayIndex[isoStr] = i;
+        allDays.push({
+          dayIndex: i,
+          weekIndex: Math.floor(i / 7),
+          isoStr,
+          dayOfWeek,
+          isWeekend: dayOfWeek >= 5,
+          isDayOff,
+          tasks: []
+        });
+      }
+
+      const studyOriginTasks = [];
+
+      plan.subjects.forEach((sub) => {
+        sub.books.forEach((book) => {
+          const { minDate, maxDate } = resolveEffectiveDateBounds(plan, sub, book, globalEndISO);
+          if (minDate > maxDate) return;
+
+          // 유효 학습 슬롯 수집 (데이오프 및 전체 미루기 오프셋 반영)
+          const activeSlots = [];
+          for (let dIdx = offsetDays; dIdx < totalDays; dIdx++) {
+            const dayObj = allDays[dIdx];
+            if (dayObj.isDayOff) continue;
+
+            // 미루기 오프셋을 감안한 논리적 날짜 기준 기간 체크
+            const logicalISO = addDaysISO(plan.startDate, dIdx - offsetDays);
+            if (logicalISO < minDate || logicalISO > maxDate) continue;
+
+            if (!book.days[dayObj.dayOfWeek]) continue;
+            if (plan.weekendMode === 'review' && dayObj.isWeekend) continue;
+
+            const weight = (plan.weekendMode === 'heavy' && dayObj.isWeekend) ? 1.5 : 1.0;
+            activeSlots.push({ dayIndex: dIdx, weight });
+          }
+
+          if (activeSlots.length === 0) return;
+
+          if (book.mode === 'curriculum') {
+            // [단원·목차 모드] 진도 항목과 선택복습 항목을 각각 분리해 배정
+            const lines = parseCurriculumLines(book.curriculumText);
+            const selections = getNormalizedCurriculumSelections(book);
+
+            const studyItems = [];
+            const reviewItems = [];
+            lines.forEach((line, idx) => {
+              const sel = selections[idx] || { study: true, review: false };
+              if (sel.study) studyItems.push({ idx, text: line });
+              if (sel.review) reviewItems.push({ idx, text: line });
+            });
+
+            // 1) 신규 진도 배정
+            const perDay = Math.max(1, Number(book.itemsPerDay) || 1);
+            for (let sIdx = 0; sIdx < activeSlots.length; sIdx++) {
+              const startItemIdx = sIdx * perDay;
+              if (startItemIdx >= studyItems.length) break;
+              const chunk = studyItems.slice(startItemIdx, startItemIdx + perDay);
+              const rangeText = chunk.map(c => c.text).join(' · ');
+              const taskId = `auto_${sub.id}_${book.id}_cur_${sIdx}`;
+              const slotDayIdx = activeSlots[sIdx].dayIndex;
+
+              const ov = plan.taskOverrides[taskId];
+              if (ov && ov.hidden) continue;
+
+              const finalTitle = (ov && ov.bookTitle !== undefined) ? ov.bookTitle : book.title;
+              const finalRange = (ov && ov.rangeText !== undefined) ? ov.rangeText : rangeText;
+
+              const taskObj = {
+                id: taskId,
+                subjectId: sub.id,
+                subjectName: sub.name,
+                colorIdx: sub.colorIdx,
+                bookId: book.id,
+                bookTitle: finalTitle,
+                rangeText: finalRange,
+                isOverridden: !!ov,
+                isCustom: false,
+                isSelectedCurriculumReview: false,
+                isEbbinghausReview: false
+              };
+              allDays[slotDayIdx].tasks.push(taskObj);
+              studyOriginTasks.push({ dayIndex: slotDayIdx, task: taskObj });
+            }
+
+            // 2) 선택복습 배정
+            const revPerDay = Math.max(1, Number(book.reviewItemsPerDay) || 1);
+            for (let sIdx = 0; sIdx < activeSlots.length; sIdx++) {
+              const startRevIdx = sIdx * revPerDay;
+              if (startRevIdx >= reviewItems.length) break;
+              const chunk = reviewItems.slice(startRevIdx, startRevIdx + revPerDay);
+              const rangeText = chunk.map(c => c.text).join(' · ');
+              const taskId = `auto_${sub.id}_${book.id}_selrev_${sIdx}`;
+              const slotDayIdx = activeSlots[sIdx].dayIndex;
+
+              const ov = plan.taskOverrides[taskId];
+              if (ov && ov.hidden) continue;
+
+              const finalTitle = (ov && ov.bookTitle !== undefined) ? ov.bookTitle : book.title;
+              const finalRange = (ov && ov.rangeText !== undefined) ? ov.rangeText : rangeText;
+
+              allDays[slotDayIdx].tasks.push({
+                id: taskId,
+                subjectId: sub.id,
+                subjectName: sub.name,
+                colorIdx: sub.colorIdx,
+                bookId: book.id,
+                bookTitle: finalTitle,
+                rangeText: finalRange,
+                isOverridden: !!ov,
+                isCustom: false,
+                isSelectedCurriculumReview: true,
+                isEbbinghausReview: false
+              });
+            }
+          } else {
+            // [범위 배분 모드] 시작 번호 ~ 끝 번호 균등/가중치 분할
+            const startN = Math.max(1, Number(book.startNum) || 1);
+            const endN = Math.max(startN, Number(book.endNum) || startN);
+            const totalUnits = endN - startN + 1;
+            const unitLabel = getEffectiveUnitLabel(book);
+            const totalWeight = activeSlots.reduce((acc, s) => acc + s.weight, 0);
+
+            let accumulatedWeight = 0;
+            let prevEnd = startN - 1;
+
+            activeSlots.forEach((slot, sIdx) => {
+              accumulatedWeight += slot.weight;
+              let currEnd = (sIdx === activeSlots.length - 1)
+                ? endN
+                : Math.min(endN, startN - 1 + Math.round((accumulatedWeight / totalWeight) * totalUnits));
+
+              if (currEnd <= prevEnd && prevEnd < endN) {
+                currEnd = prevEnd + 1;
+              }
+              if (prevEnd >= endN) return;
+
+              const rangeStart = prevEnd + 1;
+              const rangeEnd = currEnd;
+              prevEnd = currEnd;
+
+              const rangeText = unitLabel === 'p'
+                ? (rangeStart === rangeEnd ? `p.${rangeStart}` : `p.${rangeStart}~${rangeEnd}`)
+                : (rangeStart === rangeEnd ? `${rangeStart}${unitLabel}` : `${rangeStart}~${rangeEnd}${unitLabel}`);
+
+              const taskId = `auto_${sub.id}_${book.id}_rng_${sIdx}`;
+              const ov = plan.taskOverrides[taskId];
+              if (ov && ov.hidden) return;
+
+              const finalTitle = (ov && ov.bookTitle !== undefined) ? ov.bookTitle : book.title;
+              const finalRange = (ov && ov.rangeText !== undefined) ? ov.rangeText : rangeText;
+
+              const taskObj = {
+                id: taskId,
+                subjectId: sub.id,
+                subjectName: sub.name,
+                colorIdx: sub.colorIdx,
+                bookId: book.id,
+                bookTitle: finalTitle,
+                rangeText: finalRange,
+                isOverridden: !!ov,
+                isCustom: false,
+                isSelectedCurriculumReview: false,
+                isEbbinghausReview: false
+              };
+              allDays[slot.dayIndex].tasks.push(taskObj);
+              studyOriginTasks.push({ dayIndex: slot.dayIndex, task: taskObj });
+            });
+          }
+        });
+      });
+
+      // 사용자 직접 추가 일정(customTasks) 반영
+      plan.customTasks.forEach((ct) => {
+        if (ct.dayIndex >= 0 && ct.dayIndex < allDays.length) {
+          const sub = plan.subjects.find(s => s.id === ct.subjectId) || plan.subjects[0];
+          allDays[ct.dayIndex].tasks.push({
+            id: ct.id,
+            subjectId: sub ? sub.id : 'custom_sub',
+            subjectName: sub ? sub.name : '자율',
+            colorIdx: sub ? sub.colorIdx : 0,
+            bookTitle: ct.bookTitle,
+            rangeText: ct.rangeText,
+            isOverridden: true,
+            isCustom: true,
+            isSelectedCurriculumReview: false,
+            isEbbinghausReview: false
+          });
+        }
+      });
+
+      // 에빙하우스 망각곡선 기반 자동 복습 카드 생성
+      if (plan.ebbinghausEnabled && Array.isArray(plan.ebbinghausIntervals)) {
+        studyOriginTasks.forEach(({ dayIndex, task }) => {
+          plan.ebbinghausIntervals.forEach((interval, rIdx) => {
+            const reviewId = `ebb_${task.id}_r${rIdx + 1}`;
+            const action = plan.reviewActions[reviewId] || {};
+            if (action.deleted) return;
+
+            let targetIdx = dayIndex + interval + (action.shiftDays || 0);
+            // 데이오프인 날은 다음 날로 자연스럽게 건너뜀
+            while (targetIdx < allDays.length && allDays[targetIdx].isDayOff) {
+              targetIdx++;
+            }
+            if (targetIdx >= 0 && targetIdx < allDays.length) {
+              allDays[targetIdx].tasks.push({
+                id: reviewId,
+                subjectId: task.subjectId,
+                subjectName: task.subjectName,
+                colorIdx: task.colorIdx,
+                bookTitle: task.bookTitle,
+                rangeText: task.rangeText,
+                reviewRound: rIdx + 1,
+                reviewInterval: interval,
+                isOverridden: false,
+                isCustom: false,
+                isSelectedCurriculumReview: false,
+                isEbbinghausReview: true
+              });
+            }
+          });
+        });
+      }
+
+      // 주차별 그룹화
+      const weeksCount = Math.ceil(allDays.length / 7);
+      const weeksData = [];
+      for (let w = 0; w < weeksCount; w++) {
+        weeksData.push({
+          weekNumber: w + 1,
+          days: allDays.slice(w * 7, (w + 1) * 7)
+        });
+      }
+
+      return { allDays, weeksData, totalDays };
+    }
+
+    // =========================================================================
+    // 8. UI 렌더링 (과목/교재 목록, 주차별 계획표, 요약 통계)
+    // =========================================================================
+    function renderSubjects() {
+      const plan = getActivePlan();
+      const container = document.getElementById('subject-cards-container');
+      const emptyState = document.getElementById('empty-subject-state');
+      const summaryBadge = document.getElementById('subject-section-summary-badge');
+      const totalBooks = plan.subjects.reduce((acc, s) => acc + s.books.length, 0);
+      if (summaryBadge) {
+        summaryBadge.textContent = `${plan.subjects.length}과목 · 교재 ${totalBooks}권`;
+      }
+      container.innerHTML = '';
+
+      if (plan.subjects.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      plan.subjects.forEach((sub) => {
+        const color = SUBJECT_COLORS[sub.colorIdx % SUBJECT_COLORS.length];
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border ${color.border} bg-white overflow-hidden shadow-2xs`;
+
+        const booksHtml = sub.books.map((book) => {
+          const isCur = book.mode === 'curriculum';
+          const lines = parseCurriculumLines(book.curriculumText);
+          const selections = getNormalizedCurriculumSelections(book);
+          const studyCnt = Object.values(selections).filter(v => v.study).length;
+          const revCnt = Object.values(selections).filter(v => v.review).length;
+
+          const totalRange = Math.max(1, (Number(book.endNum) || 1) - (Number(book.startNum) || 1) + 1);
+          const unitLabel = getEffectiveUnitLabel(book);
+          const activeDaysCount = book.days.filter(Boolean).length;
+
+          const metaSummary = isCur
+            ? `목차 ${lines.length}개 (진도 ${studyCnt} · 복습 ${revCnt})`
+            : `총 ${totalRange}${unitLabel} · 주 ${activeDaysCount}회`;
+
+          const dayButtonsHtml = DAY_LABELS.map((dLabel, dIdx) => {
+            const active = book.days[dIdx];
+            return `
+              <button type="button" onclick="toggleBookDay('${sub.id}', '${book.id}', ${dIdx})"
+                class="w-6 h-6 rounded-md text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-400 hover:bg-slate-200'}">
+                ${dLabel}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="p-3 sm:p-3.5 bg-slate-50/60 hover:bg-slate-50 rounded-xl border border-slate-200/80 transition space-y-2.5">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <!-- 교재명 + 방식 선택 -->
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                  <select onchange="updateBookField('${sub.id}', '${book.id}', 'mode', this.value)"
+                    class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="range" ${!isCur ? 'selected' : ''}>범위 배분</option>
+                    <option value="curriculum" ${isCur ? 'selected' : ''}>단원·목차</option>
+                  </select>
+
+                  <input type="text" value="${escapeHtml(book.title)}"
+                    onchange="updateBookField('${sub.id}', '${book.id}', 'title', this.value)"
+                    placeholder="교재명 입력"
+                    class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <!-- 범위 입력 또는 목차 편집 버튼 -->
+                <div class="flex flex-wrap items-center gap-2">
+                  ${isCur ? `
+                    <button type="button" onclick="openCurriculumModal('${sub.id}', '${book.id}')"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+                      <span>목차 편집 (${lines.length}개)</span>
+                    </button>
+                  ` : `
+                    <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200">
+                      <input type="number" min="1" value="${book.startNum}"
+                        onchange="updateBookField('${sub.id}', '${book.id}', 'startNum', Number(this.value))"
+                        class="w-12 text-center text-xs font-bold text-slate-800 focus:outline-none" />
+                      <span class="text-xs text-slate-400">~</span>
+                      <input type="number" min="1" value="${book.endNum}"
+                        onchange="updateBookField('${sub.id}', '${book.id}', 'endNum', Number(this.value))"
+                        class="w-14 text-center text-xs font-bold text-slate-800 focus:outline-none" />
+                      <select onchange="updateBookField('${sub.id}', '${book.id}', 'unit', this.value)"
+                        class="text-xs font-semibold text-indigo-600 bg-indigo-50/70 rounded px-1.5 py-0.5 focus:outline-none">
+                        <option value="p" ${book.unit === 'p' ? 'selected' : ''}>p (쪽)</option>
+                        <option value="단원" ${book.unit === '단원' ? 'selected' : ''}>단원</option>
+                        <option value="강" ${book.unit === '강' ? 'selected' : ''}>강</option>
+                        <option value="Day" ${book.unit === 'Day' ? 'selected' : ''}>Day</option>
+                        <option value="문제" ${book.unit === '문제' ? 'selected' : ''}>문제</option>
+                        <option value="회" ${book.unit === '회' ? 'selected' : ''}>회</option>
+                        <option value="custom" ${book.unit === 'custom' ? 'selected' : ''}>직접입력</option>
+                      </select>
+                      ${book.unit === 'custom' ? `
+                        <input type="text" value="${escapeHtml(book.customUnit || '')}" placeholder="단위"
+                          onchange="updateBookField('${sub.id}', '${book.id}', 'customUnit', this.value)"
+                          class="w-12 text-xs font-semibold border-b border-indigo-300 text-center focus:outline-none" />
+                      ` : ''}
+                    </div>
+                  `}
+
+                  <!-- 요일 버튼 -->
+                  <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200">
+                    ${dayButtonsHtml}
+                  </div>
+
+                  <!-- 교재 삭제 버튼 -->
+                  <button type="button" onclick="deleteBook('${sub.id}', '${book.id}')"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="교재 삭제">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 교재 하단 보조 바: 분량 요약 + 교재별 개별 기간 지정 -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 text-[11px]">
+                <span class="font-medium text-slate-500">${metaSummary}</span>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 font-medium">
+                    <input type="checkbox" ${book.customDateEnabled ? 'checked' : ''}
+                      onchange="updateBookField('${sub.id}', '${book.id}', 'customDateEnabled', this.checked)"
+                      class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <span>교재 기간 개별설정</span>
+                  </label>
+                  ${book.customDateEnabled ? `
+                    <div class="flex items-center gap-1 bg-white px-2 py-0.5 rounded-md border border-indigo-200">
+                      <input type="date" value="${book.startDate || plan.startDate}"
+                        onchange="updateBookField('${sub.id}', '${book.id}', 'startDate', this.value)"
+                        class="text-[11px] font-medium text-slate-700 focus:outline-none" />
+                      <span class="text-slate-400">~</span>
+                      <input type="date" value="${book.endDate || ''}"
+                        onchange="updateBookField('${sub.id}', '${book.id}', 'endDate', this.value)"
+                        class="text-[11px] font-medium text-slate-700 focus:outline-none" />
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="px-4 py-3 ${color.headerBg} border-b ${color.border} flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="cycleSubjectColor('${sub.id}')"
+                class="w-4 h-4 rounded-full ${color.dot} ring-2 ring-white shadow-2xs shrink-0" title="색상 변경"></button>
+              <input type="text" value="${escapeHtml(sub.name)}"
+                onchange="updateSubjectField('${sub.id}', 'name', this.value)"
+                class="font-bold text-sm sm:text-base ${color.text} bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none px-1 w-28 sm:w-36" />
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${color.badgeBg}">교재 ${sub.books.length}권</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-600 bg-white/80 px-2.5 py-1 rounded-lg border border-slate-200/70">
+                <input type="checkbox" ${sub.customDateEnabled ? 'checked' : ''}
+                  onchange="updateSubjectField('${sub.id}', 'customDateEnabled', this.checked)"
+                  class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>과목 기간 설정</span>
+              </label>
+              ${sub.customDateEnabled ? `
+                <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-200 text-xs">
+                  <input type="date" value="${sub.startDate || plan.startDate}"
+                    onchange="updateSubjectField('${sub.id}', 'startDate', this.value)"
+                    class="text-xs font-medium text-slate-700 focus:outline-none" />
+                  <span class="text-slate-400">~</span>
+                  <input type="date" value="${sub.endDate || ''}"
+                    onchange="updateSubjectField('${sub.id}', 'endDate', this.value)"
+                    class="text-xs font-medium text-slate-700 focus:outline-none" />
+                </div>
+              ` : ''}
+
+              <button type="button" onclick="addBook('${sub.id}')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white ${color.text} border ${color.border} hover:bg-slate-50 transition shadow-2xs">
+                + 교재 추가
+              </button>
+              <button type="button" onclick="deleteSubject('${sub.id}')"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white/80 transition" title="과목 삭제">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 sm:p-4 space-y-2.5">
+            ${booksHtml || `<p class="text-xs text-slate-400 text-center py-4">등록된 교재가 없습니다. 우측 상단의 '+ 교재 추가' 버튼을 눌러주세요.</p>`}
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function toggleTaskComplete(taskId) {
+      const plan = getActivePlan();
+      if (plan.completedTasks[taskId]) {
+        delete plan.completedTasks[taskId];
+      } else {
+        plan.completedTasks[taskId] = true;
+      }
+      saveState();
+      renderSchedule();
+    }
+
+    function setWeekFilter(filterVal) {
+      const plan = getActivePlan();
+      plan.selectedWeekFilter = filterVal;
+      saveState();
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      const plan = getActivePlan();
+      const { allDays, weeksData, totalDays } = generatePlanData();
+
+      // 상단 날짜 범위 배지 및 인쇄 헤더 업데이트
+      const endISO = addDaysISO(plan.startDate, totalDays - 1);
+      const dateRangeBadge = document.getElementById('date-range-badge');
+      if (dateRangeBadge) {
+        dateRangeBadge.textContent = `${plan.startDate} ~ ${endISO} (${weeksData.length}주)`;
+      }
+      const printTitle = document.getElementById('print-title');
+      const printSub = document.getElementById('print-subtitle');
+      if (printTitle) {
+        printTitle.textContent = `맞춤형 주간 학습 계획표 (${rootState.activeMode === 'semester' ? '학기 중 모드' : '방학 모드'})`;
+      }
+      if (printSub) {
+        printSub.textContent = `기간: ${plan.startDate} ~ ${endISO} (총 ${weeksData.length}주)`;
+      }
+
+      // 하루 미루기 누적 배지 업데이트
+      const offsetBadge = document.getElementById('shift-offset-badge');
+      const offsetDays = Number(plan.scheduleOffsetDays) || 0;
+      if (offsetBadge) {
+        if (offsetDays > 0) {
+          offsetBadge.classList.remove('hidden');
+          offsetBadge.textContent = `+${offsetDays}일 순연됨`;
+        } else {
+          offsetBadge.classList.add('hidden');
+        }
+      }
+
+      // 수동수정 초기화 버튼 표시 여부
+      const hasOverrides = Object.keys(plan.taskOverrides || {}).length > 0
+        || (plan.customTasks || []).length > 0
+        || Object.keys(plan.reviewActions || {}).length > 0;
+      const resetOvBtn = document.getElementById('reset-overrides-btn');
+      if (resetOvBtn) {
+        if (hasOverrides) resetOvBtn.classList.remove('hidden');
+        else resetOvBtn.classList.add('hidden');
+      }
+
+      // 주차 필터 탭 렌더링
+      const filterTabsEl = document.getElementById('week-filter-tabs');
+      if (filterTabsEl) {
+        const tabs = [{ val: 'all', label: '전체 주차' }];
+        weeksData.forEach(w => tabs.push({ val: String(w.weekNumber), label: `${w.weekNumber}주차` }));
+        filterTabsEl.innerHTML = tabs.map(t => {
+          const isActive = String(plan.selectedWeekFilter || 'all') === t.val;
+          return `
+            <button type="button" onclick="setWeekFilter('${t.val}')"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${isActive ? 'bg-indigo-600 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              ${t.label}
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 진도율 통계 계산
+      let totalTasksCount = 0;
+      let completedTasksCount = 0;
+      const subjectStats = {};
+      plan.subjects.forEach(s => {
+        subjectStats[s.id] = { name: s.name, total: 0, done: 0 };
+      });
+
+      allDays.forEach(day => {
+        day.tasks.forEach(task => {
+          totalTasksCount++;
+          const isDone = !!plan.completedTasks[task.id];
+          if (isDone) completedTasksCount++;
+          if (subjectStats[task.subjectId]) {
+            subjectStats[task.subjectId].total++;
+            if (isDone) subjectStats[task.subjectId].done++;
+          }
+        });
+      });
+
+      const pct = totalTasksCount === 0 ? 0 : Math.round((completedTasksCount / totalTasksCount) * 100);
+      document.getElementById('progress-percentage').textContent = `${pct}%`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('completed-count-text').textContent = `${completedTasksCount} / ${totalTasksCount} 완료`;
+      document.getElementById('summary-subject-count').textContent = `${plan.subjects.length}개`;
+      document.getElementById('summary-book-count').textContent = `${plan.subjects.reduce((acc, s) => acc + s.books.length, 0)}권`;
+      document.getElementById('summary-total-days').textContent = `${totalDays}일`;
+
+      const chipsContainer = document.getElementById('subject-progress-chips');
+      chipsContainer.innerHTML = Object.values(subjectStats).map(st => {
+        const subPct = st.total === 0 ? 0 : Math.round((st.done / st.total) * 100);
+        return `<span class="text-[11px] font-medium bg-white/15 px-2 py-0.5 rounded-md">${escapeHtml(st.name)} ${subPct}%</span>`;
+      }).join('');
+
+      // 주차별 그리드 렌더링
+      const scheduleContainer = document.getElementById('schedule-container');
+      scheduleContainer.innerHTML = '';
+
+      const selectedFilter = String(plan.selectedWeekFilter || 'all');
+      const filteredWeeks = selectedFilter === 'all'
+        ? weeksData
+        : weeksData.filter(w => String(w.weekNumber) === selectedFilter);
+
+      filteredWeeks.forEach((week) => {
+        const weekStart = week.days[0].isoStr;
+        const weekEnd = week.days[week.days.length - 1].isoStr;
+
+        const weekSection = document.createElement('div');
+        weekSection.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs print-break-inside-avoid';
+
+        const daysGridHtml = week.days.map((day) => {
+          const dayLabel = DAY_LABELS[day.dayOfWeek];
+          const dateNum = day.isoStr.slice(5).replace('-', '/');
+          const isToday = day.isoStr === getTodayISO();
+
+          const dayOffBannerHtml = day.isDayOff ? `
+            <div class="mb-2 px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-center">
+              <span class="text-[11px] font-bold text-amber-700 block">DAY-OFF (휴식일)</span>
+              <span class="text-[10px] text-amber-600">진도가 다음 날로 순연됨</span>
+            </div>
+          ` : '';
+
+          const visibleTasks = day.tasks.filter((task) => {
+            if (rootState.scheduleViewFilter === 'study_only') {
+              return !task.isEbbinghausReview && !task.isSelectedCurriculumReview;
+            }
+            return true;
+          });
+
+          const tasksHtml = visibleTasks.length === 0 && !day.isDayOff
+            ? `<div class="h-full min-h-[82px] flex items-center justify-center text-xs text-slate-300 select-none">일정 없음</div>`
+            : dayOffBannerHtml + visibleTasks.map((task) => {
+                const color = SUBJECT_COLORS[task.colorIdx % SUBJECT_COLORS.length];
+                const isDone = !!plan.completedTasks[task.id];
+
+                // 에빙하우스 복습 카드 렌더링
+                if (task.isEbbinghausReview) {
+                  return `
+                    <div class="group relative p-2 rounded-xl border border-dashed border-violet-300 bg-violet-50/70 transition ${isDone ? 'opacity-55' : 'hover:border-violet-400'}">
+                      <div class="flex items-start justify-between gap-1">
+                        <label class="flex items-start gap-1.5 cursor-pointer flex-1 min-w-0">
+                          <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')"
+                            class="mt-0.5 w-3.5 h-3.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0" />
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1">
+                              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-violet-600 text-white">에빙복습 ${task.reviewRound}차</span>
+                              <span class="text-[10px] font-bold text-violet-700 truncate">${escapeHtml(task.subjectName)}</span>
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-700 truncate mt-0.5 ${isDone ? 'line-through' : ''}">${escapeHtml(task.bookTitle)}</p>
+                            <p class="text-[11px] font-bold text-violet-800 break-words ${isDone ? 'line-through' : ''}">${escapeHtml(task.rangeText)}</p>
+                          </div>
+                        </label>
+                        <div class="flex items-center gap-0.5 shrink-0 no-print">
+                          <button type="button" onclick="shiftEbbinghausReview('${task.id}', 1)"
+                            class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white text-violet-700 border border-violet-200 hover:bg-violet-100 transition" title="내일로 미루기">
+                            미루기
+                          </button>
+                          <button type="button" onclick="deleteEbbinghausReview('${task.id}')"
+                            class="p-0.5 rounded text-slate-400 hover:text-rose-600 transition" title="복습 건너뛰기(삭제)">
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }
+
+                // 일반 진도 / 선택복습 / 수동 추가 카드 렌더링
+                const cardBgClass = task.isSelectedCurriculumReview
+                  ? 'bg-fuchsia-50/70 border-fuchsia-200'
+                  : `${color.bg} ${color.border}`;
+
+                return `
+                  <div class="group relative p-2 rounded-xl border ${cardBgClass} transition ${isDone ? 'opacity-55' : 'hover:shadow-2xs'}">
+                    <div class="flex items-start justify-between gap-1">
+                      <label class="flex items-start gap-1.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')"
+                          class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold px-1.5 py-0.2 rounded ${color.badgeBg}">${escapeHtml(task.subjectName)}</span>
+                            ${task.isSelectedCurriculumReview ? `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-fuchsia-600 text-white">선택복습</span>` : ''}
+                            ${task.isOverridden ? `<span class="text-[10px] font-bold text-amber-600">수정됨</span>` : ''}
+                          </div>
+                          <p class="text-[11px] font-semibold text-slate-700 truncate mt-0.5 ${isDone ? 'line-through' : ''}">${escapeHtml(task.bookTitle)}</p>
+                          <p class="text-xs font-bold ${color.text} break-words ${isDone ? 'line-through' : ''}">${escapeHtml(task.rangeText)}</p>
+                        </div>
+                      </label>
+
+                      <!-- 개별 일정 직접 수정 연필 아이콘 -->
+                      <button type="button"
+                        onclick="openTaskEditModal('${task.id}', ${day.dayIndex}, '${task.subjectId}', '${escapeHtml(task.bookTitle).replace(/'/g, "\\'")}', '${escapeHtml(task.rangeText).replace(/'/g, "\\'")}', false)"
+                        class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md bg-white/90 text-slate-500 hover:text-indigo-600 border border-slate-200/80 transition shrink-0 no-print"
+                        title="이 날 일정 직접 수정">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <div class="flex flex-col border-b lg:border-b-0 lg:border-r last:border-r-0 border-slate-200 ${day.isDayOff ? 'bg-amber-50/30' : day.isWeekend ? 'bg-slate-50/50' : 'bg-white'}">
+              <!-- 요일 및 날짜 헤더 -->
+              <div class="px-2.5 py-2 border-b border-slate-100 flex items-center justify-between ${isToday ? 'bg-indigo-50/80' : ''}">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold ${day.dayOfWeek === 6 ? 'text-rose-500' : day.dayOfWeek === 5 ? 'text-blue-600' : 'text-slate-700'}">${dayLabel}</span>
+                  <span class="text-xs font-semibold ${isToday ? 'px-1.5 py-0.5 rounded-md bg-indigo-600 text-white' : 'text-slate-500'}">${dateNum}</span>
+                </div>
+                <div class="flex items-center gap-1 no-print">
+                  <button type="button" onclick="toggleDayOff('${day.isoStr}')"
+                    class="p-1 rounded-md text-xs transition ${day.isDayOff ? 'bg-amber-200 text-amber-900 font-bold' : 'text-slate-400 hover:bg-slate-100 hover:text-amber-600'}"
+                    title="데이오프(휴식일/일시정지) 토글">
+                    ⏸
+                  </button>
+                  <button type="button" onclick="openTaskEditModal('', ${day.dayIndex}, '', '', '', true)"
+                    class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition"
+                    title="이 날짜에 일정 직접 추가">
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- 해당 날짜 학습 카드 목록 -->
+              <div class="p-2 space-y-1.5 flex-1">
+                ${tasksHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        weekSection.innerHTML = `
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white text-xs font-bold">${week.weekNumber}주차</span>
+              <span class="text-xs sm:text-sm font-semibold text-slate-700">${weekStart} ~ ${weekEnd}</span>
+            </div>
+            <span class="text-xs text-slate-400 hidden sm:inline">체크박스를 눌러 완료 표시</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7">
+            ${daysGridHtml}
+          </div>
+        `;
+
+        scheduleContainer.appendChild(weekSection);
+      });
+    }
+
+    function renderAll() {
+      renderSubjects();
+      renderSchedule();
+    }
+
+    // =========================================================================
+    // 9. CSV 내보내기 및 초기화 이벤트 바인딩
+    // =========================================================================
+    function exportToCSV() {
+      const plan = getActivePlan();
+      const { allDays } = generatePlanData();
+      const rows = [['날짜', '요일', '과목', '교재/활동', '학습분량', '구분', '완료여부']];
+
+      allDays.forEach((day) => {
+        const dayLabel = DAY_LABELS[day.dayOfWeek];
+        if (day.isDayOff) {
+          rows.push([day.isoStr, dayLabel, '-', 'DAY-OFF (휴식일)', '-', '휴식', '-']);
+        }
+        day.tasks.forEach((task) => {
+          const typeLabel = task.isEbbinghausReview
+            ? `에빙하우스복습(${task.reviewRound}차)`
+            : task.isSelectedCurriculumReview
+              ? '선택복습'
+              : '신규진도';
+          const doneLabel = plan.completedTasks[task.id] ? '완료' : '미완료';
+          rows.push([day.isoStr, dayLabel, task.subjectName, task.bookTitle, task.rangeText, typeLabel, doneLabel]);
+        });
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `학습계획표_${rootState.activeMode}_${plan.startDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일이 다운로드되었습니다.', 'success');
+    }
+
+    window.onload = function () {
+      loadState();
+      syncControlsWithActivePlan();
+      renderAll();
+
+      document.getElementById('start-date').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        getActivePlan().startDate = e.target.value;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('duration-weeks').addEventListener('change', (e) => {
+        setWeeks(e.target.value);
+      });
+
+      document.getElementById('weekend-mode').addEventListener('change', (e) => {
+        getActivePlan().weekendMode = e.target.value;
+        saveState();
+        syncControlsWithActivePlan();
+        renderAll();
+      });
+
+      document.getElementById('ebbinghaus-enabled').addEventListener('change', (e) => {
+        getActivePlan().ebbinghausEnabled = e.target.checked;
+        saveState();
+        syncControlsWithActivePlan();
+        renderAll();
+      });
+
+      document.getElementById('ebbinghaus-preset').addEventListener('change', (e) => {
+        const intervals = e.target.value.split(',').map(Number).filter(n => !isNaN(n) && n > 0);
+        getActivePlan().ebbinghausIntervals = intervals.length > 0 ? intervals : [1, 3, 7, 14];
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('curriculum-textarea').addEventListener('input', () => {
+        renderCurriculumChecklist();
+      });
+    };
+  </script>
+</body>
+</html>
