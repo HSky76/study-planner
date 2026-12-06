@@ -14,7 +14,6 @@
     body {
       font-family: 'Inter', 'Noto Sans KR', sans-serif;
     }
-    /* 인쇄 시 불필요한 컨트롤 숨김 및 깔끔한 표 레이아웃 유지 */
     @media print {
       .no-print {
         display: none !important;
@@ -32,7 +31,6 @@
         box-shadow: none !important;
       }
     }
-    /* 커스텀 스크롤바 */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -122,14 +120,12 @@
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 overflow-hidden min-h-[240px]">
-        <!-- 좌측: 목차 텍스트 직접 입력 -->
         <div class="flex flex-col">
           <label class="text-xs font-bold text-slate-700 mb-1.5">1. 전체 목차 입력 (줄바꿈: 일차 구분 / 쉼표: 묶음)</label>
           <textarea id="curriculum-textarea" rows="9" placeholder="예시:&#10;1-1. 유리수와 순환소수&#10;1-2. 단항식의 계산, 1-3. 다항식의 계산&#10;2-1. 일차부등식&#10;2-2. 연립일차방정식"
             class="w-full flex-1 p-3 rounded-xl border border-slate-200 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/50 font-medium resize-none"></textarea>
         </div>
 
-        <!-- 우측: 단원별 진도 / 복습 개별 선택 리스트 -->
         <div class="flex flex-col overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
             <span class="text-xs font-bold text-slate-700">2. 단원별 배정 선택</span>
@@ -141,12 +137,10 @@
             </div>
           </div>
           <div id="curriculum-checklist" class="flex-1 overflow-y-auto border border-slate-200 rounded-xl p-2 bg-slate-50/40 space-y-1.5">
-            <!-- 동적 체크박스 렌더링 -->
           </div>
         </div>
       </div>
 
-      <!-- 하단 배정 속도 설정 (하루 N개 또는 N일에 1단원 분할 학습 지원) -->
       <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5 bg-indigo-50/70 px-2.5 py-1.5 rounded-xl border border-indigo-100">
@@ -292,12 +286,11 @@
     </div>
   </header>
 
-  <!-- 메인 컨테이너: 실사용 동선 최적화 (1. 오늘의 과제 + 달성률 -> 2. 전체 주간 계획표 -> 3. 과목/교재 및 기간 설정) -->
+  <!-- 메인 컨테이너 -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
     <!-- [1번 영역] 오늘의 학습 과제 (최우선 노출) + 실시간 달성률 대시보드 -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
-      <!-- 오늘의 과제 집중 체크 카드 (7칸) -->
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -309,9 +302,7 @@
             <span id="today-progress-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 / 0 완료</span>
           </div>
 
-          <!-- 오늘 날짜 기준 할 일 리스트 컨테이너 -->
           <div id="today-tasks-container" class="space-y-2 max-h-[270px] overflow-y-auto pr-1">
-            <!-- 동적 렌더링 -->
           </div>
         </div>
 
@@ -321,7 +312,6 @@
         </div>
       </div>
 
-      <!-- 실시간 진도율 요약 대시보드 (5칸) -->
       <div id="summary-dashboard-card" class="lg:col-span-5 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between transition-colors duration-300">
         <div>
           <div class="flex items-center justify-between mb-2">
@@ -332,14 +322,11 @@
             <span id="progress-percentage" class="text-4xl font-bold tracking-tight">0%</span>
             <span class="text-sm text-white/80">완료됨</span>
           </div>
-          <!-- 프로그레스 바 -->
           <div class="w-full bg-black/20 rounded-full h-3 mt-3 overflow-hidden">
             <div id="progress-bar" class="bg-emerald-400 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
 
-          <!-- 과목별 미니 달성률 칩 리스트 -->
           <div id="subject-progress-chips" class="flex flex-wrap gap-1.5 mt-3">
-            <!-- 동적 렌더링 -->
           </div>
         </div>
 
@@ -356,7 +343,6 @@
 
     <!-- [2번 영역] 생성된 주간/일별 학습 계획표 섹션 -->
     <section class="space-y-4">
-      <!-- 인쇄용 헤더 (화면에서는 숨김, 인쇄 시에만 표시) -->
       <div class="hidden print-only mb-4 border-b-2 border-slate-800 pb-3">
         <h1 id="print-title" class="text-xl font-bold">맞춤형 주간 학습 계획표</h1>
         <p id="print-subtitle" class="text-sm text-slate-600 mt-1"></p>
@@ -371,9 +357,7 @@
           <p class="text-xs text-slate-500 mt-0.5">날짜 상단의 <strong>휴식 아이콘</strong>으로 전체 데이오프를 지정하거나, 개별 카드의 <strong>연필 아이콘</strong>으로 해당 교재만 1~7일씩 뒤로 미룰 수 있습니다.</p>
         </div>
 
-        <!-- 진도만 보기 / 복습 포함 보기 + 진도 미루기 / 당기기 + 주차 필터 탭 -->
         <div class="flex flex-wrap items-center gap-2">
-          <!-- 복습 표시 필터 토글 -->
           <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1">
             <button type="button" id="filter-view-all-btn" onclick="setScheduleViewFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition">
               복습 포함 보기
@@ -396,20 +380,16 @@
           </div>
 
           <div id="week-filter-tabs" class="flex flex-wrap items-center gap-1.5">
-            <!-- 동적 생성 -->
           </div>
         </div>
       </div>
 
-      <!-- 주차별 그리드 컨테이너 -->
       <div id="schedule-container" class="space-y-8">
-        <!-- 주차별 달력/표가 렌더링됨 -->
       </div>
     </section>
 
     <!-- [3번 영역] 하단 설정 구역: 과목·교재 목록 관리 + 학기·기간·복습 설정 -->
     <div id="settings-section" class="pt-4 border-t-2 border-dashed border-slate-200 space-y-6 no-print">
-      <!-- 3-A. 과목 및 교재 2단 계층 관리 섹션 -->
       <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -436,7 +416,6 @@
                 <span>새 과목 추가</span>
               </button>
             </div>
-            <!-- 과목 설정 접기/펼치기 토글 버튼 -->
             <button type="button" id="toggle-subjects-btn" onclick="toggleSubjectSection()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition">
               <span id="toggle-subjects-text">목록 접기</span>
               <svg id="toggle-subjects-icon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -446,14 +425,10 @@
           </div>
         </div>
 
-        <!-- 접기/펼치기 대상 본문 -->
         <div id="subject-section-body" class="mt-5">
-          <!-- 과목 카드 그리드 컨테이너 (2단 계층 구조) -->
           <div id="subject-cards-container" class="space-y-4">
-            <!-- 자바스크립트로 과목 카드 및 하위 교재 행 동적 렌더링 -->
           </div>
 
-          <!-- 과목이 없을 때 안내 메시지 -->
           <div id="empty-subject-state" class="hidden py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
             <p class="text-sm text-slate-500 mb-3">현재 모드에 등록된 과목이 없습니다.</p>
             <button type="button" onclick="addSubject()" class="px-4 py-2 rounded-xl text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition">
@@ -463,7 +438,6 @@
         </div>
       </section>
 
-      <!-- 3-B. 학기·방학 모드 기간 및 에빙하우스 복습 설정 카드 -->
       <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -476,20 +450,17 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- 시작일 -->
           <div>
             <label for="start-date" class="block text-xs font-semibold text-slate-600 mb-1.5">전체 기준 시작일</label>
             <input type="date" id="start-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50" />
           </div>
 
-          <!-- 목표 기간 (주) -->
           <div>
             <label for="duration-weeks" class="block text-xs font-semibold text-slate-600 mb-1.5">전체 달력 범위 (주 단위)</label>
             <div class="flex items-center gap-1.5">
               <input type="number" id="duration-weeks" min="1" max="52" value="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50" />
               <span class="text-sm font-medium text-slate-600 shrink-0">주</span>
             </div>
-            <!-- 빠른 기간 선택 버튼 -->
             <div class="flex gap-1.5 mt-2">
               <button type="button" onclick="setWeeks(2)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">2주</button>
               <button type="button" onclick="setWeeks(3)" class="px-2 py-0.5 text-xs rounded-md bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 transition">3주</button>
@@ -499,7 +470,6 @@
             </div>
           </div>
 
-          <!-- 주말 비중 설정 -->
           <div>
             <label for="weekend-mode" class="block text-xs font-semibold text-slate-600 mb-1.5">주말(토·일) 학습 방식</label>
             <select id="weekend-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50">
@@ -513,7 +483,6 @@
           </div>
         </div>
 
-        <!-- 에빙하우스 망각곡선 기반 자동 복습 설정 바 -->
         <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" id="ebbinghaus-enabled" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
@@ -538,9 +507,6 @@
   </main>
 
   <script>
-    // =========================================================================
-    // 1. 상수 및 상태 관리 (학기 중 / 방학 모드 분리 + 개별 기간 + 에빙하우스 + 미루기)
-    // =========================================================================
     const STORAGE_KEY = 'weekly_study_planner_v6_single_book_postpone';
 
     const SUBJECT_COLORS = [
@@ -568,7 +534,6 @@
       return `${y}-${m}-${day}`;
     }
 
-    // 학기 중 모드 기본 데이터 (단원·목차 입력 방식 + 진도/복습 분리 예시 포함)
     function getDefaultSemesterPlan() {
       const baseStart = getTodayISO();
       const twoWeeksEnd = addDaysToISO(baseStart, 13);
@@ -738,7 +703,6 @@
       };
     }
 
-    // 방학 모드 기본 데이터
     function getDefaultVacationPlan() {
       return {
         startDate: getTodayISO(),
@@ -888,9 +852,6 @@
       return rootState.plans[rootState.activeMode];
     }
 
-    // =========================================================================
-    // 2. 유틸리티 함수 (날짜 처리, 저장, 알림, 모달)
-    // =========================================================================
     function getTodayISO() {
       const now = new Date();
       const y = now.getFullYear();
@@ -1068,7 +1029,6 @@
       };
     }
 
-    // JSON 백업 및 복원 모달 제어
     function openBackupModal() {
       document.getElementById('backup-import-textarea').value = '';
       const modal = document.getElementById('backup-modal');
@@ -1153,9 +1113,6 @@
       reader.readAsText(file, 'utf-8');
     }
 
-    // =========================================================================
-    // 3. 모드 전환 및 상단 설정 컨트롤
-    // =========================================================================
     function switchMode(newMode) {
       if (rootState.activeMode === newMode) return;
       rootState.activeMode = newMode;
@@ -1392,9 +1349,6 @@
       );
     }
 
-    // =========================================================================
-    // 4. 과목 및 하위 교재(2단 계층) 추가 / 수정 / 삭제 핸들러
-    // =========================================================================
     function addSubject() {
       const plan = getActivePlan();
       const nextColorIdx = plan.subjects.length % SUBJECT_COLORS.length;
@@ -1532,7 +1486,6 @@
       renderSchedule();
     }
 
-    // 목차/단원 일괄 입력 모달 제어 (단원별 진도/복습 독립 선택 지원)
     let activeCurriculumTarget = null;
     let draftCurriculumItems = [];
 
@@ -1653,7 +1606,6 @@
       showToast(`목차 ${book.curriculumItems.length}개 중 진도 ${studyCnt}개 · 복습 ${revCnt}개가 반영되었습니다.`, 'success');
     }
 
-    // 날짜별 카드 직접 수정 / 자율 일정 추가 / 개별 교재 미루기 모달
     let activeTaskEditCtx = null;
 
     function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false) {
@@ -1714,9 +1666,10 @@
     function postponeSingleBookFromDate() {
       if (!activeTaskEditCtx || !activeTaskEditCtx.bookId) return;
       const plan = getActivePlan();
-      const { isoStr, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
+      const { isoStr, taskId, bookId, isSelectedCurriculumReview } = activeTaskEditCtx;
       const shiftSlots = parseInt(document.getElementById('task-edit-postpone-days').value, 10) || 1;
-      const ruleKey = isSelectedCurriculumReview ? `${bookId}_selrev` : bookId;
+      const isSelRev = isSelectedCurriculumReview || (taskId && taskId.includes('_selrev_'));
+      const ruleKey = isSelRev ? `${bookId}_selrev` : bookId;
 
       if (!plan.bookPostponeRules) plan.bookPostponeRules = {};
       if (!Array.isArray(plan.bookPostponeRules[ruleKey])) plan.bookPostponeRules[ruleKey] = [];
@@ -1890,9 +1843,6 @@
       });
     }
 
-    // =========================================================================
-    // 5. 핵심 알고리즘: 과목·교재별 개별 기간 + 분할/묶음 + 개별 순연 + 에빙하우스 복습
-    // =========================================================================
     function generatePlanData() {
       const plan = getActivePlan();
       const baseStart = parseLocalDate(plan.startDate);
@@ -1900,7 +1850,6 @@
       const shiftOffset = Math.max(0, Number(plan.scheduleShiftOffset) || 0);
       const dayOffMap = plan.dayOffDates || {};
 
-      // 1) 전체 달력 날짜 배열 생성
       const allDays = [];
       for (let i = 0; i < totalDays; i++) {
         const current = new Date(baseStart);
@@ -1931,13 +1880,13 @@
       const globalStartIso = allDays.length > 0 ? allDays[0].isoStr : plan.startDate;
       const globalEndIso = allDays.length > 0 ? allDays[allDays.length - 1].isoStr : plan.startDate;
 
-      // 개별 교재 순연 규칙 적용 헬퍼 (fromIso 이후 슬롯을 skipSlots만큼 뒤로 밀어 빈 슬롯 생성)
       function applyBookPostponeRules(rawSlots, ruleKey) {
         const rules = (plan.bookPostponeRules && plan.bookPostponeRules[ruleKey]) || [];
         if (rules.length === 0) return rawSlots;
         let result = [...rawSlots];
         rules.forEach((rule) => {
-          const startIdx = result.findIndex(s => s && s.dayObj && s.dayObj.isoStr >= rule.fromIso);
+          const targetIso = String(rule.fromIso || '').trim();
+          const startIdx = result.findIndex(s => s && s.dayObj && String(s.dayObj.isoStr).trim() >= targetIso);
           if (startIdx !== -1) {
             const blanks = Array(Math.max(1, Number(rule.skipSlots) || 1)).fill(null);
             result.splice(startIdx, 0, ...blanks);
@@ -1946,7 +1895,6 @@
         return result;
       }
 
-      // 2) 과목별 -> 교재별 분량 배분
       plan.subjects.forEach((subject) => {
         const subStartIso = subject.useCustomPeriod && subject.startDate ? subject.startDate : globalStartIso;
         const subEndIso = subject.useCustomPeriod && subject.endDate ? subject.endDate : globalEndIso;
@@ -1973,7 +1921,6 @@
             const selectedStudyItems = allItems.filter(i => i.study !== false).map(i => i.title);
             const selectedReviewItems = allItems.filter(i => !!i.review).map(i => i.title);
 
-            // A) 선택된 [진도] 항목 순차 배정 (양수: 하루 N개 / 음수: |N|일에 1개 분할 배정)
             if (selectedStudyItems.length > 0) {
               const studySlots = applyBookPostponeRules(activeSlots, book.id);
               const paceVal = Number(book.itemsPerDay) || 1;
@@ -2075,7 +2022,6 @@
               }
             }
 
-            // B) 선택된 [복습] 전용 항목 순차 배정 (양수: 하루 N개 / 음수: |N|일에 1개 분할 복습)
             if (selectedReviewItems.length > 0) {
               const revSlots = applyBookPostponeRules(activeSlots, `${book.id}_selrev`);
               const revPaceVal = Number(book.reviewItemsPerDay) || 1;
@@ -2153,7 +2099,6 @@
               }
             }
           } else {
-            // [범위 배분 모드]
             const rangeSlots = applyBookPostponeRules(activeSlots, book.id);
             const validRangeSlots = rangeSlots.filter(Boolean);
             const start = Number(book.startPage) || 1;
@@ -2220,7 +2165,6 @@
         });
       });
 
-      // 3) 에빙하우스 망각곡선 기반 자동 복습 카드 배치
       if (plan.ebbinghausEnabled && Array.isArray(plan.ebbinghausIntervals)) {
         const intervals = plan.ebbinghausIntervals;
         const shiftMap = plan.ebbinghausShiftMap || {};
@@ -2258,7 +2202,6 @@
         });
       }
 
-      // 4) 사용자가 날짜별로 직접 추가한 자율 일정 병합
       allDays.forEach((dayObj) => {
         const addedList = plan.customAddedTasks[dayObj.isoStr] || [];
         addedList.forEach((customItem) => {
@@ -2277,7 +2220,6 @@
         });
       });
 
-      // 5) 주차별 그룹화
       const weeksData = [];
       for (let w = 1; w <= plan.weeks; w++) {
         const weekDays = allDays.filter(d => d.weekNum === w);
@@ -2292,9 +2234,6 @@
       return { allDays, weeksData };
     }
 
-    // =========================================================================
-    // 6. UI 렌더링 함수 (과목/교재 목록 및 주차별 학습 계획표)
-    // =========================================================================
     function getBookSummaryMeta(book) {
       const daysCount = book.days.length;
       if (daysCount === 0) return '학습 요일 미선택';
@@ -2560,7 +2499,6 @@
         return `<span class="text-[11px] font-medium bg-white/15 px-2 py-0.5 rounded-md">${escapeHtml(st.name)} ${subPct}%</span>`;
       }).join('');
 
-      // [최상단] 오늘의 학습 과제 카드 렌더링
       renderTodayFocusCard(allDays, plan);
 
       const filterContainer = document.getElementById('week-filter-tabs');
@@ -2637,13 +2575,11 @@
             : d.tasks;
           const hiddenReviewCount = d.tasks.length - visibleTasks.length;
 
-          // 이 날짜(d.dayIndex)에서 '이 날 일정 제외'로 숨겨진 항목 수 계산
           const excludedSuffix = `_d${d.dayIndex}`;
           const excludedTasksCount = Object.keys(plan.customTaskOverrides || {}).filter(
             tid => tid.endsWith(excludedSuffix) && plan.customTaskOverrides[tid]?.hidden
           ).length;
 
-          // 이 날짜(d.isoStr)부터 시작된 개별 교재 미루기 규칙 목록 찾기
           const postponedRulesToday = [];
           Object.entries(plan.bookPostponeRules || {}).forEach(([rKey, rList]) => {
             (rList || []).forEach((r) => {
@@ -2777,7 +2713,6 @@
             `;
           }
 
-          // 제외된 일정 복구 배지 및 개별 교재 순연 취소 배지 추가
           if (!isDayOff && (excludedTasksCount > 0 || postponedRulesToday.length > 0)) {
             let recoveryHtml = '';
             if (excludedTasksCount > 0) {
@@ -2924,9 +2859,6 @@
       renderSchedule();
     }
 
-    // =========================================================================
-    // 7. CSV 내보내기 및 초기화
-    // =========================================================================
     function exportToCSV() {
       const plan = getActivePlan();
       const { allDays } = generatePlanData();
