@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>맞춤형 주간 학습 계획표 생성기 V7</title>
+  <title>학습플래너</title>
   <!-- Tailwind CSS CDN 로드 -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -11,9 +11,145 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --app-bg: #f8fafc;
+    }
     body {
       font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      background-color: var(--app-bg) !important;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
+
+    /* =========================================================
+       미색 (Sepia / 종이노트) 테마 전용 가독성 오버라이드
+       ========================================================= */
+    body.theme-sepia {
+      color: #3b3024 !important;
+    }
+    body.theme-sepia header {
+      background-color: #fbf7ee !important;
+      border-color: #dfd4be !important;
+    }
+    body.theme-sepia .bg-white {
+      background-color: #fbf7ee !important;
+      color: #3b3024 !important;
+    }
+    body.theme-sepia .bg-slate-50,
+    body.theme-sepia .bg-slate-50\/40,
+    body.theme-sepia .bg-slate-50\/50,
+    body.theme-sepia .bg-slate-50\/60,
+    body.theme-sepia .bg-slate-50\/80,
+    body.theme-sepia .bg-slate-50\/90 {
+      background-color: #f5efe2 !important;
+    }
+    body.theme-sepia .bg-slate-100,
+    body.theme-sepia .bg-slate-100\/50 {
+      background-color: #eae1cf !important;
+      color: #3b3024 !important;
+    }
+    body.theme-sepia .border-slate-200,
+    body.theme-sepia .border-slate-200\/60,
+    body.theme-sepia .border-slate-200\/70,
+    body.theme-sepia .border-slate-200\/80,
+    body.theme-sepia .border-slate-200\/90,
+    body.theme-sepia .border-slate-100 {
+      border-color: #dfd4be !important;
+    }
+    body.theme-sepia .text-slate-900,
+    body.theme-sepia .text-slate-800 {
+      color: #3b3024 !important;
+    }
+    body.theme-sepia .text-slate-700,
+    body.theme-sepia .text-slate-600 {
+      color: #5c4d3c !important;
+    }
+    body.theme-sepia .text-slate-500,
+    body.theme-sepia .text-slate-400 {
+      color: #8c7b67 !important;
+    }
+    body.theme-sepia input,
+    body.theme-sepia select,
+    body.theme-sepia textarea {
+      background-color: #fffdf8 !important;
+      color: #3b3024 !important;
+      border-color: #d6c8ae !important;
+    }
+    body.theme-sepia .bg-indigo-600 {
+      background-color: #b45309 !important;
+    }
+    body.theme-sepia .hover\:bg-indigo-700:hover {
+      background-color: #92400e !important;
+    }
+    body.theme-sepia .bg-indigo-50,
+    body.theme-sepia .bg-indigo-50\/80,
+    body.theme-sepia .bg-indigo-50\/90 {
+      background-color: #fef3c7 !important;
+    }
+    body.theme-sepia .text-indigo-700,
+    body.theme-sepia .text-indigo-600 {
+      color: #b45309 !important;
+    }
+    body.theme-sepia .border-indigo-200,
+    body.theme-sepia .border-indigo-200\/80,
+    body.theme-sepia .border-indigo-100 {
+      border-color: #fcd34d !important;
+    }
+
+    /* =========================================================
+       딥 슬레이트 다크 테마 전용 가독성 오버라이드
+       ========================================================= */
+    body.theme-dark {
+      color: #e2e8f0 !important;
+    }
+    body.theme-dark header {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    body.theme-dark .bg-white {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+    }
+    body.theme-dark .bg-slate-50,
+    body.theme-dark .bg-slate-50\/40,
+    body.theme-dark .bg-slate-50\/50,
+    body.theme-dark .bg-slate-50\/60,
+    body.theme-dark .bg-slate-50\/80,
+    body.theme-dark .bg-slate-50\/90 {
+      background-color: #162032 !important;
+    }
+    body.theme-dark .bg-slate-100,
+    body.theme-dark .bg-slate-100\/50 {
+      background-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-dark .border-slate-200,
+    body.theme-dark .border-slate-200\/60,
+    body.theme-dark .border-slate-200\/70,
+    body.theme-dark .border-slate-200\/80,
+    body.theme-dark .border-slate-200\/90,
+    body.theme-dark .border-slate-100 {
+      border-color: #334155 !important;
+    }
+    body.theme-dark .text-slate-900,
+    body.theme-dark .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    body.theme-dark .text-slate-700,
+    body.theme-dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    body.theme-dark .text-slate-500,
+    body.theme-dark .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    body.theme-dark input,
+    body.theme-dark select,
+    body.theme-dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+
     @media print {
       .no-print {
         display: none !important;
@@ -21,7 +157,7 @@
       .print-only {
         display: block !important;
       }
-      body {
+      body, body.theme-sepia, body.theme-dark {
         background-color: #ffffff !important;
         color: #000000 !important;
       }
@@ -297,7 +433,7 @@
     </div>
   </div>
 
-  <!-- 상단 네비게이션 / 헤더 (V7) -->
+  <!-- 상단 네비게이션 / 헤더 -->
   <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -306,17 +442,29 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">주간/월별 맞춤형 학습 플래너</h1>
-            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[11px] font-bold tracking-wide">V7</span>
-          </div>
-          <p class="text-[11px] sm:text-xs text-slate-500">어제 기준 진도 속도 · 밀린 진도 한 번에 당겨오기 · 교재별 메모 모아보기</p>
-        </div>
+        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">학습플래너</h1>
       </div>
 
-      <!-- 우측 액션 버튼 -->
-      <div class="flex items-center gap-2">
+      <!-- 우측 액션 버튼 + 바탕색 테마 팔레트 (4종 압축 구성) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 바탕색 미리보기 스와치 바 -->
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200/80" title="바탕색 테마 선택">
+          <span class="text-[11px] font-bold text-slate-600 hidden md:inline mr-0.5">바탕색:</span>
+          <button type="button" data-theme-key="default" onclick="setAppTheme('default')"
+            class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-slate-300 shadow-2xs transition hover:scale-110"
+            style="background-color: #f8fafc;" title="기본 라이트 (#F8FAFC)"></button>
+          <button type="button" data-theme-key="sepia" onclick="setAppTheme('sepia')"
+            class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-amber-300 shadow-2xs transition hover:scale-110"
+            style="background-color: #f1eadc;" title="미색 종이노트 (#F1EADC)"></button>
+          <button type="button" data-theme-key="sage_mist" onclick="setAppTheme('sage_mist')"
+            class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-emerald-300 shadow-2xs transition hover:scale-110"
+            style="background-color: #eef3f0;" title="세이지 미스트 (#EEF3F0)"></button>
+          <button type="button" data-theme-key="deep_dark" onclick="setAppTheme('deep_dark')"
+            class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-slate-500 shadow-2xs transition hover:scale-110"
+            style="background-color: #0f172a;" title="딥 다크 (#0F172A)"></button>
+          <span id="current-theme-label" class="text-[11px] font-bold text-indigo-700 ml-0.5 hidden sm:inline">기본 라이트</span>
+        </div>
+
         <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100 transition shadow-2xs" title="PC와 모바일 간 데이터 백업 및 복원">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
@@ -406,7 +554,7 @@
     <!-- [2번 영역] 실제 달력 기준 월별 주차 학습 계획표 섹션 -->
     <section class="space-y-4">
       <div class="hidden print-only mb-4 border-b-2 border-slate-800 pb-3">
-        <h1 id="print-title" class="text-xl font-bold">맞춤형 주간 학습 계획표 V7</h1>
+        <h1 id="print-title" class="text-xl font-bold">학습플래너</h1>
         <p id="print-subtitle" class="text-sm text-slate-600 mt-1"></p>
       </div>
 
@@ -570,6 +718,14 @@
       'weekly_study_planner_v7_unified',
       'weekly_study_planner_v6_single_book_postpone'
     ];
+
+    // 바탕색 테마 정의 (중복 제거 후 4종 압축: 라이트 / 미색 / 세이지 미스트 / 딥 다크)
+    const APP_THEMES = {
+      default: { label: '기본 라이트', bg: '#f8fafc', isSepia: false, isDark: false },
+      sepia: { label: '미색', bg: '#f1eadc', isSepia: true, isDark: false },
+      sage_mist: { label: '세이지 미스트', bg: '#eef3f0', isSepia: false, isDark: false },
+      deep_dark: { label: '딥 다크', bg: '#0f172a', isSepia: false, isDark: true }
+    };
 
     // 과목 배지 및 카드 배경 톤
     const SUBJECT_COLORS = [
@@ -839,6 +995,7 @@
 
     const nowInit = new Date();
     let rootState = {
+      appTheme: 'default',
       viewYear: nowInit.getFullYear(),
       viewMonth: nowInit.getMonth() + 1,
       selectedWeekFilter: 'all',
@@ -847,6 +1004,40 @@
       scheduleViewFilter: 'all',
       plan: getDefaultPlan()
     };
+
+    function resolveThemeKey(rawKey) {
+      if (APP_THEMES[rawKey]) return rawKey;
+      if (rawKey === 'warm_stone') return 'sepia';
+      return 'default';
+    }
+
+    function applyAppTheme(themeKey) {
+      const validKey = resolveThemeKey(themeKey);
+      const theme = APP_THEMES[validKey];
+      document.documentElement.style.setProperty('--app-bg', theme.bg);
+      document.body.classList.toggle('theme-sepia', !!theme.isSepia);
+      document.body.classList.toggle('theme-dark', !!theme.isDark);
+
+      const labelEl = document.getElementById('current-theme-label');
+      if (labelEl) labelEl.textContent = theme.label;
+
+      document.querySelectorAll('.theme-swatch-btn').forEach((btn) => {
+        const isSelected = btn.dataset.themeKey === validKey;
+        btn.classList.toggle('ring-2', isSelected);
+        btn.classList.toggle('ring-indigo-500', isSelected && !theme.isSepia);
+        btn.classList.toggle('ring-amber-600', isSelected && !!theme.isSepia);
+        btn.classList.toggle('ring-offset-1', isSelected);
+        btn.classList.toggle('scale-110', isSelected);
+      });
+    }
+
+    function setAppTheme(themeKey) {
+      const validKey = resolveThemeKey(themeKey);
+      rootState.appTheme = validKey;
+      applyAppTheme(validKey);
+      saveState();
+      showToast(`바탕색이 [${APP_THEMES[validKey].label}] 테마로 변경되었습니다.`, 'info');
+    }
 
     function getActivePlan() {
       return rootState.plan;
@@ -1022,6 +1213,7 @@
           const rawPlan = extractUnifiedPlanFromParsed(parsed);
           if (rawPlan) {
             const today = new Date();
+            rootState.appTheme = resolveThemeKey(parsed.appTheme);
             rootState.viewYear = Number(parsed.viewYear) || today.getFullYear();
             rootState.viewMonth = Number(parsed.viewMonth) || (today.getMonth() + 1);
             rootState.selectedWeekFilter = parsed.selectedWeekFilter || 'all';
@@ -1078,9 +1270,6 @@
       };
     }
 
-    // =========================================================================
-    // [V7 신규] 교재별 학습 기록 및 메모 모아보기 모달 로직
-    // =========================================================================
     function openMemoArchiveModal(subId, bookId) {
       const plan = getActivePlan();
       const sub = plan.subjects.find(s => s.id === subId);
@@ -1100,7 +1289,6 @@
       subBadgeEl.textContent = sub.name;
       titleEl.textContent = `${book.title} — 학습 기록 및 메모`;
 
-      // 시뮬레이션 슬롯 + 혹시 남아있는 과거 날짜 메모 오버라이드 통합 수집
       const entriesMap = new Map();
 
       (sim.slots || []).forEach((slot) => {
@@ -1202,9 +1390,6 @@
       modal.classList.remove('flex');
     }
 
-    // =========================================================================
-    // [V7 신규] 밀린 진도 한 번에 당겨오기 (오늘 날짜 기준으로 미완료 과목 재정렬)
-    // =========================================================================
     function pullOverdueBookTasksToToday(subId, bookId) {
       const plan = getActivePlan();
       const sub = plan.subjects.find(s => s.id === subId);
@@ -1214,7 +1399,6 @@
       const todayISO = getTodayISO();
       const sim = simulateBookSchedule(book, plan, 365);
 
-      // 오늘 이전(isoStr < todayISO)에 배정되었으나 완료되지 않은 슬롯 찾기
       const overdueUncompleted = [];
       let completedCount = 0;
 
@@ -1241,12 +1425,10 @@
         '밀린 진도 한 번에 당겨오기',
         `'${book.title}'의 어제까지 밀린 미완료 진도 ${overdueCount}회를 오늘(${formatKoreanDateShort(todayISO)})부터 이어지도록 한 번에 당겨 재정렬할까요?\n(이미 완료 체크한 기록은 그대로 유지됩니다.)`,
         () => {
-          // 1. 해당 교재의 기존 미루기 규칙 초기화 (깨끗한 기준으로 재정렬)
           if (plan.bookPostponeRules && plan.bookPostponeRules[book.id]) {
             delete plan.bookPostponeRules[book.id];
           }
 
-          // 2. 완료되지 않은 미래/과거 오버라이드 정리 (완료된 날짜의 기록과 메모는 보존)
           if (plan.customTaskOverrides) {
             const prefix = `${book.id}_`;
             Object.keys(plan.customTaskOverrides).forEach((tid) => {
@@ -1257,17 +1439,14 @@
             });
           }
 
-          // 3. 단원·목차 교재인 경우: 이미 완료된 단원 수만큼 건너뛰고 남은 진도를 오늘(todayISO)부터 새로 시작하도록 재정렬
           if (book.planType === 'curriculum') {
             if (completedCount > 0 && Array.isArray(book.curriculumItems)) {
               const studyItems = book.curriculumItems.filter(i => i.study !== false);
               const dailyUnits = buildCurriculumDailyUnits(studyItems);
 
-              // 완료된 슬롯 수만큼 이미 소화된 단원을 진도 대상에서 제외 처리
               if (completedCount >= dailyUnits.length) {
                 book.curriculumItems.forEach(i => { i.study = false; });
               } else {
-                // 단원 단위로 소화된 만큼 체크 해제
                 let consumedUnits = 0;
                 book.curriculumItems.forEach((item) => {
                   if (item.study === false) return;
@@ -1281,7 +1460,6 @@
             }
             book.startDate = todayISO;
           } else {
-            // 범위 배분 교재인 경우: 남은 분량을 오늘(todayISO)부터 시작하도록 시작일 갱신
             const start = Number(book.startPage) || 1;
             const end = Number(book.endPage) || start;
             const totalSlots = Math.max(1, (sim.slots || []).length);
@@ -1293,12 +1471,10 @@
             book.startDate = todayISO;
           }
 
-          // 일시정지 상태였다면 해제
           book.isPaused = false;
           book.pauseDate = '';
           book.resumeDate = '';
 
-          // 달력 뷰도 오늘 달로 이동
           const now = new Date();
           rootState.viewYear = now.getFullYear();
           rootState.viewMonth = now.getMonth() + 1;
@@ -1344,7 +1520,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `학습계획표_V7_백업_${getTodayISO()}.json`;
+      a.download = `학습플래너_백업_${getTodayISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1361,6 +1537,7 @@
           return;
         }
         const today = new Date();
+        rootState.appTheme = resolveThemeKey(parsed.appTheme);
         rootState.viewYear = Number(parsed.viewYear) || today.getFullYear();
         rootState.viewMonth = Number(parsed.viewMonth) || (today.getMonth() + 1);
         rootState.selectedWeekFilter = parsed.selectedWeekFilter || 'all';
@@ -1369,6 +1546,7 @@
         rootState.scheduleViewFilter = parsed.scheduleViewFilter === 'study_only' ? 'study_only' : 'all';
         rootState.plan = normalizePlanData(rawPlan);
         saveState();
+        applyAppTheme(rootState.appTheme);
         syncControlsWithActivePlan();
         renderAll();
         closeBackupModal();
@@ -1493,9 +1671,6 @@
       syncScheduleFilterButtons();
     }
 
-    // =========================================================================
-    // 월별 달력 네비게이션 (실제 달력 기준 월별 주차)
-    // =========================================================================
     function changeViewMonth(deltaMonths) {
       let y = rootState.viewYear;
       let m = rootState.viewMonth + deltaMonths;
@@ -1862,9 +2037,6 @@
       renderAll();
     }
 
-    // =========================================================================
-    // 단원별 개별 배분 모달
-    // =========================================================================
     let activeCurriculumTarget = null;
     let draftCurriculumItems = [];
 
@@ -2021,9 +2193,6 @@
       showToast(`목차 ${book.curriculumItems.length}개 중 ${studyItems.length}개 단원(총 ${totalDays}회 배정)이 반영되었습니다.`, 'success');
     }
 
-    // =========================================================================
-    // 교재별 가장 최근 진행 메모 및 총 메모 개수 조회 헬퍼
-    // =========================================================================
     function getMemoStatsForBook(bookId) {
       if (!bookId || bookId === 'custom') return { latest: null, count: 0 };
       const plan = getActivePlan();
@@ -2054,9 +2223,6 @@
       return getMemoStatsForBook(bookId).latest;
     }
 
-    // =========================================================================
-    // 날짜별 학습 항목 수정 / 자율학습 추가 / 시험일정 등록 모달
-    // =========================================================================
     let activeTaskEditCtx = null;
     let currentAddModalTab = 'study';
     let selectedExamColor = 'rose';
@@ -2494,9 +2660,6 @@
       });
     }
 
-    // =========================================================================
-    // 단원별 개별 배분(1일 배정 / 2~10일 분할 / 다음과 묶음) 전개 헬퍼
-    // =========================================================================
     function buildCurriculumDailyUnits(selectedItems) {
       const dailyUnits = [];
       let mergeBuffer = [];
@@ -2542,9 +2705,6 @@
       return dailyUnits;
     }
 
-    // =========================================================================
-    // [V7 핵심] 교재별 시작일 + 일시정지 + 반복 패턴 + 선택적 복습 + 어제 기준 진도 속도 산출 엔진
-    // =========================================================================
     function isDateDayOff(plan, isoStr) {
       if (plan.dayOffDates && plan.dayOffDates[isoStr]) return true;
       const ex = plan.examDates && plan.examDates[isoStr];
@@ -2738,7 +2898,6 @@
       }
     }
 
-    // [V7 핵심 수정] 어제(slot.isoStr < todayISO)까지 배정된 진도만 기준으로 삼아 속도 배지 계산
     function computeBookProgressInfo(book, subject, sim, plan, todayISO) {
       let total = 0;
       let done = 0;
@@ -2755,7 +2914,6 @@
         if (isDone) {
           done++;
         }
-        // 오늘 날짜(< todayISO) 이전에 배정된 진도만 의무 완료 기준으로 집계
         if (slot.isoStr < todayISO) {
           dueBeforeToday++;
           if (!isDone) {
@@ -3211,7 +3369,6 @@
 
           return `
             <div class="p-3.5 rounded-xl bg-slate-50/80 border ${prog.isCompleted ? 'border-emerald-300 bg-emerald-50/20' : book.isPaused ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200/80'} hover:border-slate-300 transition">
-              <!-- 교재 실시간 달성률 & 속도 배지 & 당겨오기 & 메모 모아보기 상단 바 -->
               <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/70">
                 <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${prog.statusBadgeClass}">${prog.statusLabel}</span>
@@ -3236,7 +3393,6 @@
 
               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2 flex-1 min-w-0">
-                  <!-- 교재 순서 이동 버튼 (▲/▼) -->
                   <div class="flex flex-col gap-0.5 shrink-0">
                     <button type="button" onclick="moveBookOrder('${sub.id}', '${book.id}', -1)" ${isFirstBook ? 'disabled' : ''}
                       class="w-5 h-3.5 rounded bg-white border border-slate-200 text-[9px] leading-none flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-30 disabled:pointer-events-none transition"
@@ -3246,7 +3402,6 @@
                       title="교재 표시 순서 아래로 이동">▼</button>
                   </div>
 
-                  <!-- 교재 고유 색상 변경 점 -->
                   <button type="button" onclick="cycleBookColor('${sub.id}', '${book.id}')"
                     class="w-4 h-4 rounded-full ${bookColor.dot} shrink-0 ring-2 ring-white shadow-2xs hover:scale-110 transition"
                     title="클릭하여 교재 제목 색상 변경 (${bookColor.name})"></button>
@@ -3279,7 +3434,6 @@
                 </div>
               </div>
 
-              <!-- 교재별 개별 시작일 · 선택 종료일 · 반복 패턴 · 선택적 망각곡선 복습 바 -->
               <div class="mt-2.5 pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2 text-xs">
                 <div class="flex items-center gap-1">
                   <span class="text-[11px] font-bold text-slate-600">시작일:</span>
@@ -3292,7 +3446,6 @@
                     class="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
-                <!-- 학습·휴식 반복 패턴 선택기 -->
                 <div class="flex items-center gap-1.5">
                   <span class="text-[11px] font-bold text-slate-600">진도 패턴:</span>
                   <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleMode', this.value)"
@@ -3303,7 +3456,6 @@
                   ${cycleControlsHtml}
                 </div>
 
-                <!-- 교재별 선택적 망각곡선 복습 토글 & 주기 -->
                 <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border ${book.ebbinghausEnabled ? 'bg-violet-50 border-violet-200 text-violet-800' : 'bg-white border-slate-200 text-slate-500'}">
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[11px] font-bold">
                     <input type="checkbox" ${book.ebbinghausEnabled ? 'checked' : ''}
@@ -3402,7 +3554,7 @@
       if (monthWeeks.length > 0) {
         const firstIso = monthWeeks[0].startIso;
         const lastIso = monthWeeks[monthWeeks.length - 1].endIso;
-        document.getElementById('print-title').textContent = `맞춤형 주간 학습 계획표 (${viewYear}년 ${viewMonth}월)`;
+        document.getElementById('print-title').textContent = `학습플래너 (${viewYear}년 ${viewMonth}월)`;
         document.getElementById('print-subtitle').textContent = `달력 범위: ${firstIso} ~ ${lastIso} | 등록 과목: ${plan.subjects.map(s => s.name).join(', ')}`;
       }
 
@@ -3842,7 +3994,7 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `맞춤형_학습계획표_V7_${rootState.viewYear}년_${rootState.viewMonth}월.csv`);
+      link.setAttribute('download', `학습플래너_${rootState.viewYear}년_${rootState.viewMonth}월.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -3852,6 +4004,7 @@
 
     window.onload = function () {
       loadState();
+      applyAppTheme(rootState.appTheme);
       syncControlsWithActivePlan();
       renderAll();
 
