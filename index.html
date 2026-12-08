@@ -443,6 +443,10 @@
           </svg>
         </div>
         <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">학습플래너</h1>
+        <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80 transition">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
+          <span id="sync-status-text">연결 중...</span>
+        </span>
       </div>
 
       <!-- 우측 액션 버튼 + 바탕색 테마 팔레트 (4종 압축 구성) -->
@@ -1043,11 +1047,46 @@
       return rootState.plan;
     }
 
+    function updateSyncStatusUI(status, text) {
+      const badgeEl = document.getElementById('sync-status-badge');
+      const dotEl = document.getElementById('sync-status-dot');
+      const textEl = document.getElementById('sync-status-text');
+      if (!badgeEl || !dotEl || !textEl) return;
+
+      textEl.textContent = text;
+      if (status === 'synced') {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
+        dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (status === 'saving' || status === 'connecting') {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 transition';
+        dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      } else {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 transition';
+        dotEl.className = 'w-2 h-2 rounded-full bg-rose-500';
+      }
+    }
+
+    let cloudSaveTimer = null;
+    let isApplyingRemoteUpdate = false;
+    let lastSyncedPayloadStr = '';
+
     function saveState() {
+      const serialized = JSON.stringify(rootState);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(rootState));
+        localStorage.setItem(STORAGE_KEY, serialized);
       } catch (e) {
         console.warn('로컬 스토리지 저장 실패:', e);
+      }
+
+      if (isApplyingRemoteUpdate) return;
+      if (serialized === lastSyncedPayloadStr) return;
+
+      if (typeof window.__pushStateToFirestore === 'function') {
+        updateSyncStatusUI('saving', '저장 중...');
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          window.__pushStateToFirestore(serialized);
+        }, 400);
       }
     }
 
@@ -1196,6 +1235,23 @@
       return null;
     }
 
+    function applyParsedRootState(parsed) {
+      const rawPlan = extractUnifiedPlanFromParsed(parsed);
+      if (!rawPlan) return false;
+      const today = new Date();
+      rootState.appTheme = resolveThemeKey(parsed.appTheme);
+      rootState.viewYear = Number(parsed.viewYear) || today.getFullYear();
+      rootState.viewMonth = Number(parsed.viewMonth) || (today.getMonth() + 1);
+      rootState.selectedWeekFilter = parsed.selectedWeekFilter || 'all';
+      rootState.isSubjectSectionCollapsed = !!parsed.isSubjectSectionCollapsed;
+      rootState.hideCompletedBooks = !!parsed.hideCompletedBooks;
+      rootState.scheduleViewFilter = parsed.scheduleViewFilter === 'study_only' ? 'study_only' : 'all';
+      rootState.plan = normalizePlanData(rawPlan);
+      return true;
+    }
+
+    let hasExistingLocalData = false;
+
     function loadState() {
       try {
         let saved = localStorage.getItem(STORAGE_KEY);
@@ -1210,23 +1266,46 @@
         }
         if (saved) {
           const parsed = JSON.parse(saved);
-          const rawPlan = extractUnifiedPlanFromParsed(parsed);
-          if (rawPlan) {
-            const today = new Date();
-            rootState.appTheme = resolveThemeKey(parsed.appTheme);
-            rootState.viewYear = Number(parsed.viewYear) || today.getFullYear();
-            rootState.viewMonth = Number(parsed.viewMonth) || (today.getMonth() + 1);
-            rootState.selectedWeekFilter = parsed.selectedWeekFilter || 'all';
-            rootState.isSubjectSectionCollapsed = !!parsed.isSubjectSectionCollapsed;
-            rootState.hideCompletedBooks = !!parsed.hideCompletedBooks;
-            rootState.scheduleViewFilter = parsed.scheduleViewFilter === 'study_only' ? 'study_only' : 'all';
-            rootState.plan = normalizePlanData(rawPlan);
+          if (applyParsedRootState(parsed)) {
+            hasExistingLocalData = true;
           }
         }
       } catch (e) {
         console.warn('로컬 스토리지 불러오기 실패:', e);
       }
     }
+
+    window.__applyRemoteStateFromFirestore = function (remoteSerialized) {
+      if (!remoteSerialized) return;
+      if (remoteSerialized === JSON.stringify(rootState)) {
+        lastSyncedPayloadStr = remoteSerialized;
+        return;
+      }
+      try {
+        const parsed = JSON.parse(remoteSerialized);
+        isApplyingRemoteUpdate = true;
+        if (applyParsedRootState(parsed)) {
+          lastSyncedPayloadStr = JSON.stringify(rootState);
+          localStorage.setItem(STORAGE_KEY, lastSyncedPayloadStr);
+          applyAppTheme(rootState.appTheme);
+          syncControlsWithActivePlan();
+          renderAll();
+        }
+      } catch (e) {
+        console.warn('원격 데이터 반영 실패:', e);
+      } finally {
+        isApplyingRemoteUpdate = false;
+      }
+    };
+
+    window.__getLocalStateForInitialCloudSeed = function () {
+      if (!hasExistingLocalData) return null;
+      return JSON.stringify(rootState);
+    };
+
+    window.__markCloudPayloadSynced = function (syncedStr) {
+      lastSyncedPayloadStr = syncedStr;
+    };
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -4026,6 +4105,74 @@
         renderCurriculumChecklist();
       });
     };
+  </script>
+  <!-- Firebase Firestore 실시간 동기화 모듈 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFPNQ0Qlr1gc_9cjA7KsV44LBL1KKQC4o",
+      authDomain: "study-planner-7a591.firebaseapp.com",
+      projectId: "study-planner-7a591",
+      storageBucket: "study-planner-7a591.firebasestorage.app",
+      messagingSenderId: "835390730740",
+      appId: "1:835390730740:web:15157e7416720106b109a1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const plannerDocRef = doc(db, "planners", "JH_planner_0629");
+
+    window.__pushStateToFirestore = async function (serializedState) {
+      try {
+        await setDoc(plannerDocRef, {
+          payload: serializedState,
+          updatedAt: Date.now()
+        });
+        if (typeof window.__markCloudPayloadSynced === 'function') {
+          window.__markCloudPayloadSynced(serializedState);
+        }
+        if (typeof updateSyncStatusUI === 'function') {
+          updateSyncStatusUI('synced', '동기화됨');
+        }
+      } catch (err) {
+        console.error('Firestore 저장 오류:', err);
+        if (typeof updateSyncStatusUI === 'function') {
+          updateSyncStatusUI('error', '동기화 오류');
+        }
+      }
+    };
+
+    let isFirstSnapshot = true;
+
+    onSnapshot(plannerDocRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        if (data && data.payload && typeof window.__applyRemoteStateFromFirestore === 'function') {
+          window.__applyRemoteStateFromFirestore(data.payload);
+        }
+        if (typeof updateSyncStatusUI === 'function') {
+          updateSyncStatusUI('synced', '동기화됨');
+        }
+      } else if (isFirstSnapshot) {
+        // 클라우드에 아직 데이터가 없고 기존 기기에 로컬 데이터가 있다면 자동 업로드
+        const seed = typeof window.__getLocalStateForInitialCloudSeed === 'function'
+          ? window.__getLocalStateForInitialCloudSeed()
+          : null;
+        if (seed) {
+          window.__pushStateToFirestore(seed);
+        } else if (typeof updateSyncStatusUI === 'function') {
+          updateSyncStatusUI('synced', '동기화됨');
+        }
+      }
+      isFirstSnapshot = false;
+    }, (error) => {
+      console.error('Firestore 실시간 수신 오류:', error);
+      if (typeof updateSyncStatusUI === 'function') {
+        updateSyncStatusUI('error', '연결 끊김');
+      }
+    });
   </script>
 </body>
 </html>
