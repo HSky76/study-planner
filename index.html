@@ -231,7 +231,7 @@
         <button type="button" onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
       </div>
       <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-        PC에서 입력한 과목·목차·반복 패턴·개별 복습 설정·시험일정·진행 메모·체크 기록을 모바일로 옮기거나 안전하게 보관할 수 있습니다. (이전 버전 백업 데이터도 자동 호환됩니다)
+        PC에서 입력한 과목·목차·연계 그룹·반복 패턴·시험일정·진행 메모·체크 기록을 모바일로 옮기거나 안전하게 보관할 수 있습니다. (이전 버전 백업 데이터도 자동 호환됩니다)
       </p>
 
       <div class="space-y-4">
@@ -327,6 +327,23 @@
 
       <!-- [A] 학습 일정 입력/수정 폼 -->
       <div id="study-edit-form-wrap" class="space-y-3">
+        <!-- 단원 일수 원클릭 연장 박스 (단원·목차형 교재일 때 표시) -->
+        <div id="task-edit-extend-unit-box" class="hidden p-3 rounded-xl bg-indigo-50/90 border border-indigo-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-xs font-bold text-indigo-900 block">⏱ 이 단원 학습 기간이 부족하신가요?</span>
+              <span id="task-edit-extend-unit-desc" class="text-[11px] text-indigo-700 block truncate">현재 2일 분할 배정 중</span>
+            </div>
+            <button type="button" onclick="extendCurrentUnitByOneDay()"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-2xs shrink-0">
+              +1일 연장하기
+            </button>
+          </div>
+          <p id="task-edit-extend-unit-hint" class="text-[11px] text-slate-600 leading-snug">
+            연계 교재와 겹치지 않고 연속일이 자동으로 늘어나며 이후 일정이 순연됩니다.
+          </p>
+        </div>
+
         <!-- 해당 교재의 가장 최근 진행 메모 요약 박스 -->
         <div id="task-edit-latest-memo-box" class="hidden p-2.5 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs">
           <div class="flex items-center justify-between mb-0.5">
@@ -451,7 +468,6 @@
 
       <!-- 우측 액션 버튼 + 바탕색 테마 팔레트 (4종 압축 구성) -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 바탕색 미리보기 스와치 바 -->
         <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200/80" title="바탕색 테마 선택">
           <span class="text-[11px] font-bold text-slate-600 hidden md:inline mr-0.5">바탕색:</span>
           <button type="button" data-theme-key="default" onclick="setAppTheme('default')"
@@ -540,7 +556,6 @@
             </div>
           </div>
 
-          <!-- 교재별 개별 진행률 카드 리스트 -->
           <div id="book-progress-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
           </div>
         </div>
@@ -570,7 +585,6 @@
             <h2 class="text-base sm:text-lg font-bold text-slate-900">월별 주간 학습 계획표</h2>
           </div>
 
-          <!-- 월 이동 컨트롤 -->
           <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-1">
             <button type="button" onclick="changeViewMonth(-1)" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:shadow-2xs transition" title="이전 달 보기">
               ◀ 이전 달
@@ -614,11 +628,13 @@
           <div>
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">
               <span class="w-6 h-6 rounded-lg bg-slate-800 text-white flex items-center justify-center text-xs font-bold">3</span>
-              과목 및 교재 목록 관리 (진도 속도 · 당겨오기 · 메모 모아보기 · 반복 패턴)
+              과목 및 교재 목록 관리 (과목 내 연계 교차 · 진도 속도 · 당겨오기 · 메모 모아보기)
               <span id="subject-section-summary-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
               <span id="subject-section-hidden-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
             </h2>
-            <p id="subject-section-desc" class="text-xs text-slate-500 mt-1">어제까지 놓친 진도는 <strong>밀린 진도 당겨오기</strong> 버튼으로 오늘부터 한 번에 재정렬하고, <strong>메모 모아보기</strong>로 교재별 누적 기록을 한눈에 확인하세요.</p>
+            <p id="subject-section-desc" class="text-xs text-slate-500 mt-1">
+              한 과목에서 <strong>[🔗 과목 내 연계 그룹]</strong>을 켠 교재들은 위아래 순서대로 단원별 배분 일수만큼 연속 학습 후 자동으로 바통을 넘깁니다.
+            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -723,7 +739,7 @@
       'weekly_study_planner_v6_single_book_postpone'
     ];
 
-    // 바탕색 테마 정의 (중복 제거 후 4종 압축: 라이트 / 미색 / 세이지 미스트 / 딥 다크)
+    // 바탕색 테마 정의 (4종 압축 구성)
     const APP_THEMES = {
       default: { label: '기본 라이트', bg: '#f8fafc', isSepia: false, isDark: false },
       sepia: { label: '미색', bg: '#f1eadc', isSepia: true, isDark: false },
@@ -844,7 +860,6 @@
 
     function getDefaultPlan() {
       const todayIso = getTodayISO();
-      const rpmStartIso = addDaysToISO(todayIso, 2);
       const examSampleIso = addDaysToISO(todayIso, 21);
       return {
         weekendMode: 'equal',
@@ -871,7 +886,8 @@
                 colorIdx: 0,
                 startDate: todayIso,
                 endDate: '',
-                cycleMode: 'cycle',
+                linkedInSubject: true,
+                cycleMode: 'every',
                 cycleStudyDays: 2,
                 cycleRestDays: 2,
                 ebbinghausEnabled: false,
@@ -900,9 +916,10 @@
                 id: 'bk_math_workbook',
                 title: '개념원리 RPM',
                 colorIdx: 1,
-                startDate: rpmStartIso,
+                startDate: todayIso,
                 endDate: '',
-                cycleMode: 'cycle',
+                linkedInSubject: true,
+                cycleMode: 'every',
                 cycleStudyDays: 2,
                 cycleRestDays: 2,
                 ebbinghausEnabled: false,
@@ -938,6 +955,7 @@
                 colorIdx: 2,
                 startDate: todayIso,
                 endDate: '',
+                linkedInSubject: false,
                 cycleMode: 'every',
                 cycleStudyDays: 2,
                 cycleRestDays: 2,
@@ -968,6 +986,7 @@
                 colorIdx: 5,
                 startDate: todayIso,
                 endDate: '',
+                linkedInSubject: false,
                 cycleMode: 'every',
                 cycleStudyDays: 2,
                 cycleRestDays: 2,
@@ -1144,6 +1163,7 @@
         colorIdx: typeof book.colorIdx === 'number' ? book.colorIdx % BOOK_COLORS.length : fallbackIdx % BOOK_COLORS.length,
         startDate: book.startDate || fallbackStartDate || getTodayISO(),
         endDate: book.endDate || '',
+        linkedInSubject: !!book.linkedInSubject,
         cycleMode: book.cycleMode === 'cycle' ? 'cycle' : 'every',
         cycleStudyDays: clampCycleDays(book.cycleStudyDays, 2),
         cycleRestDays: clampCycleDays(book.cycleRestDays, 2),
@@ -1322,7 +1342,7 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
-      }, 2600);
+      }, 2800);
     }
 
     function showConfirm(title, message, onConfirm) {
@@ -1349,6 +1369,13 @@
       };
     }
 
+    // 과목 내 연계 그룹인지 판별 (같은 과목 내 linkedInSubject가 켜진 교재가 2권 이상일 때)
+    function isBookInActiveLinkedGroup(subject, book) {
+      if (!subject || !book || !book.linkedInSubject) return false;
+      const linkedBooks = (subject.books || []).filter(b => b.linkedInSubject);
+      return linkedBooks.length >= 2;
+    }
+
     function openMemoArchiveModal(subId, bookId) {
       const plan = getActivePlan();
       const sub = plan.subjects.find(s => s.id === subId);
@@ -1356,7 +1383,8 @@
       if (!sub || !book) return;
 
       const todayISO = getTodayISO();
-      const sim = simulateBookSchedule(book, plan, 365);
+      const { bookSimCache } = generatePlanData();
+      const sim = bookSimCache[book.id] || simulateBookSchedule(book, plan, 365);
 
       const subBadgeEl = document.getElementById('memo-archive-sub-badge');
       const titleEl = document.getElementById('memo-archive-title');
@@ -1381,7 +1409,7 @@
           rangeText: ov?.rangeText || slot.defaultRangeText,
           memo: ov?.memo ? String(ov.memo).trim() : '',
           isDone: !!(plan.completedTasks && plan.completedTasks[taskId]),
-          isOrphan: false
+          unitIndex: typeof slot.unitIndex === 'number' ? slot.unitIndex : -1
         });
       });
 
@@ -1398,7 +1426,7 @@
             rangeText: ov.rangeText || '(이전 배정 단원)',
             memo: String(ov.memo).trim(),
             isDone: !!(plan.completedTasks && plan.completedTasks[tid]),
-            isOrphan: true
+            unitIndex: -1
           });
         }
       });
@@ -1444,6 +1472,7 @@
                   data-book-title="${escapeHtml(entry.bookTitle)}"
                   data-range-text="${escapeHtml(entry.rangeText)}"
                   data-book-id="${escapeHtml(book.id)}"
+                  data-unit-idx="${entry.unitIndex}"
                   data-is-sel-rev="false"
                   onclick="closeMemoArchiveModal(); openTaskEditModalFromBtn(this);"
                   class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition shrink-0">
@@ -1476,7 +1505,8 @@
       if (!sub || !book) return;
 
       const todayISO = getTodayISO();
-      const sim = simulateBookSchedule(book, plan, 365);
+      const { bookSimCache } = generatePlanData();
+      const sim = bookSimCache[book.id] || simulateBookSchedule(book, plan, 365);
 
       const overdueUncompleted = [];
       let completedCount = 0;
@@ -1877,7 +1907,7 @@
     function loadDefaultPlan() {
       showConfirm(
         '추천 기본값 복원',
-        '현재 과목과 교재를 초기 추천 예시(수학 교차 패턴 + 영어 단어장만 선택 복습)로 되돌릴까요?',
+        '현재 과목과 교재를 초기 추천 예시(수학 과목 내 연계 그룹: 개념쎈 ↔ RPM + 영어 단어장만 선택 복습)로 되돌릴까요?',
         () => {
           rootState.plan = getDefaultPlan();
           const now = new Date();
@@ -1907,6 +1937,7 @@
             colorIdx: nextColorIdx % BOOK_COLORS.length,
             startDate: getTodayISO(),
             endDate: '',
+            linkedInSubject: false,
             cycleMode: 'every',
             cycleStudyDays: 2,
             cycleRestDays: 2,
@@ -1975,6 +2006,7 @@
         colorIdx: nextBookColorIdx,
         startDate: getTodayISO(),
         endDate: '',
+        linkedInSubject: false,
         cycleMode: 'every',
         cycleStudyDays: 2,
         cycleRestDays: 2,
@@ -1991,7 +2023,7 @@
         curriculumItems: [],
         itemsPerDay: 1,
         reviewItemsPerDay: 1,
-        days: [1, 3, 5]
+        days: [1, 2, 3, 4, 5, 6]
       });
       saveState();
       renderAll();
@@ -2062,6 +2094,19 @@
         book[field] = Math.max(1, parseInt(value, 10) || 1);
       } else if (field === 'cycleStudyDays' || field === 'cycleRestDays') {
         book[field] = clampCycleDays(value, 2);
+      } else if (field === 'linkedInSubject') {
+        book.linkedInSubject = !!value;
+        const linkedCount = sub.books.filter(b => b.linkedInSubject).length;
+        if (book.linkedInSubject) {
+          showToast(
+            linkedCount >= 2
+              ? `'${sub.name}' 내 연계 교재(${linkedCount}권)가 설정된 순서대로 단원별 연속 학습 후 교차 진행됩니다.`
+              : `'${book.title}'에 연계가 켜졌습니다. 함께 번갈아 볼 다른 교재에도 [🔗 과목 내 연계 그룹]을 켜주세요!`,
+            'info'
+          );
+        } else {
+          showToast(`'${book.title}'이 연계 그룹에서 해제되어 독립 진행됩니다.`, 'info');
+        }
       } else if (field === 'ebbinghausEnabled') {
         book.ebbinghausEnabled = !!value;
         showToast(
@@ -2085,6 +2130,7 @@
         field === 'endDate' ||
         field === 'pauseDate' ||
         field === 'resumeDate' ||
+        field === 'linkedInSubject' ||
         field === 'cycleMode' ||
         field === 'cycleStudyDays' ||
         field === 'cycleRestDays' ||
@@ -2094,9 +2140,7 @@
       ) {
         renderAll();
       } else {
-        const metaEl = document.getElementById(`book-meta-${book.id}`);
-        if (metaEl) metaEl.textContent = getBookSummaryMeta(book);
-        renderSchedule();
+        renderAll();
       }
     }
 
@@ -2392,14 +2436,76 @@
       }
     }
 
-    function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false) {
+    // 현재 편집 중인 단원의 원본 curriculumItems 내 인덱스와 현재 배분 일수 조회
+    function findCurriculumItemInfoForEdit(subId, bookId, unitIndex) {
       const plan = getActivePlan();
-      activeTaskEditCtx = { mode, isoStr, taskId, bookId, isSelectedCurriculumReview };
+      const sub = plan.subjects.find(s => s.id === subId);
+      const book = sub?.books.find(b => b.id === bookId);
+      if (!sub || !book || book.planType !== 'curriculum') return null;
+
+      const idx = Number(unitIndex);
+      if (isNaN(idx) || idx < 0) return null;
+
+      const studyItems = (book.curriculumItems || []).filter(i => i.study !== false);
+      const dailyUnits = buildCurriculumDailyUnits(studyItems);
+      const targetUnit = dailyUnits[idx];
+      if (!targetUnit || !Array.isArray(targetUnit.sourceIndices) || targetUnit.sourceIndices.length === 0) {
+        return null;
+      }
+
+      // 병합된 단원일 경우 마지막 대표 단원의 pace를 증가시킴
+      const targetStudyIdx = targetUnit.sourceIndices[targetUnit.sourceIndices.length - 1];
+      const targetItem = studyItems[targetStudyIdx];
+      if (!targetItem) return null;
+
+      const currentDays = targetItem.pace === 'merge' ? 1 : Math.max(1, parseInt(targetItem.pace, 10) || 1);
+      const isLinked = isBookInActiveLinkedGroup(sub, book);
+
+      return {
+        sub,
+        book,
+        targetItem,
+        currentDays,
+        isLinked
+      };
+    }
+
+    // 달력 카드 모달에서 원클릭으로 [이 단원 +1일 연장] 실행
+    function extendCurrentUnitByOneDay() {
+      if (!activeTaskEditCtx) return;
+      const { subId, bookId, unitIndex } = activeTaskEditCtx;
+      const info = findCurriculumItemInfoForEdit(subId, bookId, unitIndex);
+      if (!info) return;
+
+      if (info.currentDays >= 10) {
+        showToast('단원당 최대 10일 분할까지 설정할 수 있습니다.', 'warn');
+        return;
+      }
+
+      const nextDays = info.currentDays + 1;
+      info.targetItem.pace = String(nextDays);
+
+      saveState();
+      closeTaskEditModal();
+      renderAll();
+
+      showToast(
+        info.isLinked
+          ? `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되었으며, 연계된 다음 교재 일정도 겹치지 않게 자동 순연되었습니다!`
+          : `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되어 이후 진도가 자동 재정렬되었습니다!`,
+        'success'
+      );
+    }
+
+    function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false, unitIndex = -1) {
+      const plan = getActivePlan();
+      activeTaskEditCtx = { mode, isoStr, taskId, subId: defaultSubId, bookId, isSelectedCurriculumReview, unitIndex: Number(unitIndex) };
 
       const modal = document.getElementById('task-edit-modal');
       const titleEl = document.getElementById('task-edit-modal-title');
       const dateEl = document.getElementById('task-edit-modal-date');
       const addTabs = document.getElementById('modal-add-mode-tabs');
+      const extendUnitBox = document.getElementById('task-edit-extend-unit-box');
       const subRow = document.getElementById('task-edit-subject-row');
       const subSelect = document.getElementById('task-edit-subject-select');
       const bookInput = document.getElementById('task-edit-book');
@@ -2416,6 +2522,7 @@
       if (mode === 'add' || mode === 'exam') {
         titleEl.textContent = '일정 및 시험일 등록';
         addTabs.classList.remove('hidden');
+        extendUnitBox.classList.add('hidden');
         subRow.classList.remove('hidden');
         latestMemoBox.classList.add('hidden');
         subSelect.innerHTML = plan.subjects
@@ -2444,7 +2551,7 @@
 
         switchAddModalTab(mode === 'exam' ? 'exam' : 'study');
       } else {
-        titleEl.textContent = mode === 'edit_custom' ? '추가된 일정 수정' : '학습 분량·메모 수정 및 교재 미루기';
+        titleEl.textContent = mode === 'edit_custom' ? '추가된 일정 수정' : '학습 분량·메모 수정 및 단원 연장';
         addTabs.classList.add('hidden');
         document.getElementById('exam-edit-form-wrap').classList.add('hidden');
         document.getElementById('study-edit-form-wrap').classList.remove('hidden');
@@ -2452,6 +2559,7 @@
         subRow.classList.add('hidden');
 
         if (mode === 'edit_custom') {
+          extendUnitBox.classList.add('hidden');
           latestMemoBox.classList.add('hidden');
           const list = plan.customAddedTasks[isoStr] || [];
           const target = list.find(t => t.id === taskId);
@@ -2465,6 +2573,19 @@
           bookInput.value = existingOverride?.bookTitle ?? defaultBookTitle;
           rangeInput.value = existingOverride?.rangeText ?? defaultRangeText;
           memoInput.value = existingOverride?.memo ?? '';
+
+          // 단원·목차형 교재인 경우 원클릭 +1일 연장 박스 표시
+          const unitInfo = findCurriculumItemInfoForEdit(defaultSubId, bookId, unitIndex);
+          if (unitInfo && unitInfo.currentDays < 10) {
+            extendUnitBox.classList.remove('hidden');
+            document.getElementById('task-edit-extend-unit-desc').textContent =
+              `'${unitInfo.targetItem.title}' (현재 ${unitInfo.currentDays}일 배정 → ${unitInfo.currentDays + 1}일 배정으로 연장)`;
+            document.getElementById('task-edit-extend-unit-hint').textContent = unitInfo.isLinked
+              ? '연계 교재가 중간에 끼어들지 않고 연속일이 늘어나며, 연계된 다음 교재 일정이 자동으로 뒤로 순연됩니다.'
+              : '해당 단원의 연속 학습일이 1일 늘어나며 이후 일정이 자동으로 재정렬됩니다.';
+          } else {
+            extendUnitBox.classList.add('hidden');
+          }
 
           const latestMemo = getLatestMemoForBook(bookId);
           if (latestMemo) {
@@ -2536,7 +2657,8 @@
         btn.dataset.bookTitle,
         btn.dataset.rangeText,
         btn.dataset.bookId,
-        btn.dataset.isSelRev === 'true'
+        btn.dataset.isSelRev === 'true',
+        btn.dataset.unitIdx !== undefined ? Number(btn.dataset.unitIdx) : -1
       );
     }
 
@@ -2739,9 +2861,12 @@
       });
     }
 
+    // 단원별 배분 결과 반환 (각 객체에 text, blockId, sourceIndices 포함)
     function buildCurriculumDailyUnits(selectedItems) {
       const dailyUnits = [];
       let mergeBuffer = [];
+      let mergeSourceIndices = [];
+      let blockCounter = 0;
 
       selectedItems.forEach((item, idx) => {
         const pace = String(item.pace || '1');
@@ -2749,36 +2874,62 @@
 
         if (pace === 'merge' && !isLast) {
           mergeBuffer.push(item.title);
+          mergeSourceIndices.push(idx);
           return;
         }
 
         if (mergeBuffer.length > 0) {
           mergeBuffer.push(item.title);
+          mergeSourceIndices.push(idx);
           const mergedTitle = mergeBuffer.join(', ');
+          const indicesCopy = [...mergeSourceIndices];
           mergeBuffer = [];
+          mergeSourceIndices = [];
 
           const splitDays = Math.max(1, parseInt(pace, 10) || 1);
+          const blockId = blockCounter++;
           if (splitDays > 1) {
             for (let part = 1; part <= splitDays; part++) {
-              dailyUnits.push(`${mergedTitle} (${part}/${splitDays}일차)`);
+              dailyUnits.push({
+                text: `${mergedTitle} (${part}/${splitDays}일차)`,
+                blockId,
+                sourceIndices: indicesCopy
+              });
             }
           } else {
-            dailyUnits.push(mergedTitle);
+            dailyUnits.push({
+              text: mergedTitle,
+              blockId,
+              sourceIndices: indicesCopy
+            });
           }
         } else {
           const splitDays = Math.max(1, parseInt(pace, 10) || 1);
+          const blockId = blockCounter++;
           if (splitDays > 1) {
             for (let part = 1; part <= splitDays; part++) {
-              dailyUnits.push(`${item.title} (${part}/${splitDays}일차)`);
+              dailyUnits.push({
+                text: `${item.title} (${part}/${splitDays}일차)`,
+                blockId,
+                sourceIndices: [idx]
+              });
             }
           } else {
-            dailyUnits.push(item.title);
+            dailyUnits.push({
+              text: item.title,
+              blockId,
+              sourceIndices: [idx]
+            });
           }
         }
       });
 
       if (mergeBuffer.length > 0) {
-        dailyUnits.push(mergeBuffer.join(', '));
+        dailyUnits.push({
+          text: mergeBuffer.join(', '),
+          blockId: blockCounter++,
+          sourceIndices: [...mergeSourceIndices]
+        });
       }
 
       return dailyUnits;
@@ -2870,6 +3021,7 @@
       return { alloc, remainingSlots: slotsCopy };
     }
 
+    // 단독(비연계) 교재 시뮬레이션
     function simulateBookSchedule(book, plan, maxHorizonDays = 365) {
       const bookStartIso = book.startDate || getTodayISO();
       const bookEndIso = book.endDate || '';
@@ -2925,11 +3077,13 @@
           if (unitCursor >= dailyUnits.length) break;
           const countToday = plan.weekendMode === 'heavy' && slot.isWeekend ? 2 : 1;
           const slice = dailyUnits.slice(unitCursor, unitCursor + countToday);
+          const firstUnitIdx = unitCursor;
           unitCursor += slice.length;
           if (slice.length > 0) {
             assignedSlots.push({
               isoStr: slot.isoStr,
-              defaultRangeText: slice.join(', ')
+              defaultRangeText: slice.map(u => u.text).join(', '),
+              unitIndex: firstUnitIdx
             });
           }
         }
@@ -2964,7 +3118,8 @@
               : `${a.from}~${a.to}${displayUnit} (${amount}${displayUnit})`;
           assignedSlots.push({
             isoStr: s.isoStr,
-            defaultRangeText
+            defaultRangeText,
+            unitIndex: -1
           });
         });
 
@@ -2975,6 +3130,152 @@
           totalSessions: assignedSlots.length
         };
       }
+    }
+
+    // 과목 내 연계 그룹(2권 이상) 교차 릴레이 시뮬레이션
+    function simulateLinkedBooksInSubject(linkedBooks, plan, maxHorizonDays = 365) {
+      const resultMap = {};
+      linkedBooks.forEach(b => {
+        resultMap[b.id] = { slots: [], estimatedEndIso: null, totalSessions: 0 };
+      });
+
+      const activeStates = linkedBooks
+        .map((book) => {
+          const bookStartIso = book.startDate || getTodayISO();
+          const bookEndIso = book.endDate || '';
+          let queue = [];
+
+          if (book.planType === 'curriculum') {
+            const allItems = Array.isArray(book.curriculumItems) ? book.curriculumItems : [];
+            const selectedStudyObjList = allItems.filter(i => i.study !== false);
+            const dailyUnits = buildCurriculumDailyUnits(selectedStudyObjList);
+            queue = dailyUnits.map((u, idx) => ({
+              text: u.text,
+              blockId: u.blockId,
+              unitIndex: idx
+            }));
+          } else {
+            const start = Number(book.startPage) || 1;
+            const end = Number(book.endPage) || start;
+            const displayUnit = book.unit === 'custom' ? (book.customUnit.trim() || '단위') : (book.unit || 'p');
+
+            const validDates = [];
+            let cDate = parseLocalDate(bookStartIso);
+            const limitIso = bookEndIso || addDaysToISO(bookStartIso, 27);
+            for (let s = 0; s < maxHorizonDays; s++) {
+              const iso = toISODate(cDate);
+              if (iso > limitIso) break;
+              const dow = cDate.getDay();
+              const isWk = dow === 0 || dow === 6;
+              if (!isDateDayOff(plan, iso) && (book.days || []).includes(dow) && !(plan.weekendMode === 'review' && isWk)) {
+                validDates.push({ isoStr: iso, weight: plan.weekendMode === 'heavy' && isWk ? 1.5 : 1.0 });
+              }
+              cDate.setDate(cDate.getDate() + 1);
+            }
+
+            const { alloc, remainingSlots } = buildRangeAllocation(validDates, start, end, [], false);
+            const blockSize = clampCycleDays(book.cycleStudyDays, 2);
+            remainingSlots.forEach((s, idx) => {
+              const a = alloc[s.isoStr];
+              if (!a) return;
+              const amount = a.to - a.from + 1;
+              const txt = a.from === a.to
+                ? `${a.from}${displayUnit} (1${displayUnit})`
+                : `${a.from}~${a.to}${displayUnit} (${amount}${displayUnit})`;
+              queue.push({
+                text: txt,
+                blockId: Math.floor(idx / blockSize),
+                unitIndex: -1
+              });
+            });
+          }
+
+          return {
+            book,
+            startDate: bookStartIso,
+            endDate: bookEndIso,
+            queue,
+            cursor: 0,
+            skipCounter: 0
+          };
+        })
+        .filter(st => st.queue.length > 0 && Array.isArray(st.book.days) && st.book.days.length > 0);
+
+      if (activeStates.length === 0) return resultMap;
+
+      const earliestStartIso = activeStates.reduce(
+        (minIso, st) => (st.startDate < minIso ? st.startDate : minIso),
+        activeStates[0].startDate
+      );
+
+      let activeBookIdx = 0;
+      let cursorDate = parseLocalDate(earliestStartIso);
+
+      for (let step = 0; step < maxHorizonDays; step++) {
+        if (activeStates.every(st => st.cursor >= st.queue.length)) break;
+
+        const isoStr = toISODate(cursorDate);
+        const dayOfWeek = cursorDate.getDay();
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+        if (!isDateDayOff(plan, isoStr) && !(plan.weekendMode === 'review' && isWeekend)) {
+          let chosenState = null;
+          let chosenIdx = activeBookIdx;
+
+          for (let attempt = 0; attempt < activeStates.length; attempt++) {
+            const idx = (activeBookIdx + attempt) % activeStates.length;
+            const st = activeStates[idx];
+            if (st.cursor >= st.queue.length) continue;
+            if (isoStr < st.startDate) continue;
+            if (st.endDate && isoStr > st.endDate) continue;
+            if (isBookPausedOnDate(st.book, isoStr)) continue;
+            if (!st.book.days.includes(dayOfWeek)) continue;
+
+            // 개별 교재 미루기 규칙이 걸린 날짜인지 확인
+            const rules = (plan.bookPostponeRules && plan.bookPostponeRules[st.book.id]) || [];
+            const activeRule = rules.find(r => r.fromIso <= isoStr && st.skipCounter < (Number(r.skipSlots) || 1));
+            if (activeRule) {
+              st.skipCounter++;
+              continue;
+            }
+
+            chosenState = st;
+            chosenIdx = idx;
+            break;
+          }
+
+          if (chosenState) {
+            activeBookIdx = chosenIdx;
+            const currentItem = chosenState.queue[chosenState.cursor];
+            const currentBlockId = currentItem.blockId;
+
+            resultMap[chosenState.book.id].slots.push({
+              isoStr,
+              defaultRangeText: currentItem.text,
+              unitIndex: currentItem.unitIndex
+            });
+
+            chosenState.cursor++;
+
+            // 현재 단원 블록(예: 2일 분할이면 2일째)을 모두 마쳤거나 교재가 끝났으면 다음 연계 교재로 바통 터치
+            const nextItem = chosenState.queue[chosenState.cursor];
+            if (!nextItem || nextItem.blockId !== currentBlockId) {
+              activeBookIdx = (chosenIdx + 1) % activeStates.length;
+            }
+          }
+        }
+
+        cursorDate.setDate(cursorDate.getDate() + 1);
+      }
+
+      linkedBooks.forEach((b) => {
+        const slots = resultMap[b.id].slots;
+        const lastSlot = slots[slots.length - 1];
+        resultMap[b.id].estimatedEndIso = lastSlot ? lastSlot.isoStr : null;
+        resultMap[b.id].totalSessions = slots.length;
+      });
+
+      return resultMap;
     }
 
     function computeBookProgressInfo(book, subject, sim, plan, todayISO) {
@@ -3059,8 +3360,14 @@
       };
 
       plan.subjects.forEach((subject) => {
-        (subject.books || []).forEach((book) => {
-          const sim = simulateBookSchedule(book, plan, 365);
+        const subBooks = subject.books || [];
+        const linkedBooks = subBooks.filter(b => b.linkedInSubject);
+        const linkedSimMap = linkedBooks.length >= 2
+          ? simulateLinkedBooksInSubject(linkedBooks, plan, 365)
+          : {};
+
+        subBooks.forEach((book) => {
+          const sim = linkedSimMap[book.id] || simulateBookSchedule(book, plan, 365);
           bookSimCache[book.id] = sim;
 
           const progInfo = computeBookProgressInfo(book, subject, sim, plan, todayISO);
@@ -3090,7 +3397,8 @@
                 bookTitle: finalTitle,
                 bookColorIdx: typeof book.colorIdx === 'number' ? book.colorIdx : 0,
                 rangeText: finalRange,
-                memo: finalMemo
+                memo: finalMemo,
+                unitIndex: typeof slot.unitIndex === 'number' ? slot.unitIndex : -1
               });
 
               if (book.ebbinghausEnabled) {
@@ -3147,7 +3455,8 @@
             bookTitle: ev.bookTitle,
             bookColorIdx: ev.bookColorIdx,
             rangeText: `[${intervalDays}일차 복습] ${ev.rangeText}`,
-            memo: ''
+            memo: '',
+            unitIndex: -1
           });
         });
       });
@@ -3166,7 +3475,8 @@
             bookTitle: customItem.bookTitle,
             bookColorIdx: 0,
             rangeText: customItem.rangeText,
-            memo: customItem.memo || ''
+            memo: customItem.memo || '',
+            unitIndex: -1
           });
         });
       });
@@ -3174,14 +3484,18 @@
       return { tasksByIso, bookSimCache, bookProgressList, bookProgressMap, completedBookIds };
     }
 
-    function getBookSummaryMeta(book, precomputedSim = null) {
+    function getBookSummaryMeta(book, precomputedSim = null, subject = null) {
       const daysCount = book.days.length;
       if (daysCount === 0) return '학습 요일 미선택';
 
       const sim = precomputedSim || simulateBookSchedule(book, getActivePlan(), 365);
-      const patternTag = book.cycleMode === 'cycle'
-        ? `${clampCycleDays(book.cycleStudyDays, 2)}일 학습+${clampCycleDays(book.cycleRestDays, 2)}일 휴식 · `
-        : '';
+      const isLinkedActive = isBookInActiveLinkedGroup(subject, book);
+
+      const patternTag = isLinkedActive
+        ? '🔗 과목 내 연계 교차 · '
+        : book.cycleMode === 'cycle'
+          ? `${clampCycleDays(book.cycleStudyDays, 2)}일 학습+${clampCycleDays(book.cycleRestDays, 2)}일 휴식 · `
+          : '';
       const reviewTag = book.ebbinghausEnabled ? '망각복습 ON · ' : '';
       const estText = sim.estimatedEndIso
         ? `예상 완료: ${formatKoreanDateShort(sim.estimatedEndIso)} (총 ${sim.totalSessions}회)`
@@ -3315,10 +3629,25 @@
       container.innerHTML = plan.subjects.map((sub) => {
         const color = SUBJECT_COLORS[sub.colorIdx % SUBJECT_COLORS.length];
         const subBooks = sub.books || [];
+        const linkedBooksInSub = subBooks.filter(b => b.linkedInSubject);
         const visibleSubBooks = rootState.hideCompletedBooks
           ? subBooks.filter(bk => !completedBookIds.has(bk.id))
           : subBooks;
         const hiddenInSubCount = subBooks.length - visibleSubBooks.length;
+
+        const linkedFlowBannerHtml = linkedBooksInSub.length >= 2
+          ? `
+            <div class="px-3 py-2 rounded-xl bg-indigo-50/90 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-indigo-800">🔗 연계 교차 순서:</span>
+                <span class="font-semibold text-indigo-900">
+                  ${linkedBooksInSub.map((b, i) => `${i + 1}. ${escapeHtml(b.title)}`).join('  →  ')}
+                </span>
+              </div>
+              <span class="text-[11px] text-indigo-700">단원 배분 일수만큼 연속 학습 후 자동으로 다음 교재로 바통을 넘깁니다.</span>
+            </div>
+          `
+          : '';
 
         const booksHtml = visibleSubBooks.map((book) => {
           const originalIdx = subBooks.findIndex(b => b.id === book.id);
@@ -3330,6 +3659,7 @@
           const sim = bookSimCache[book.id];
           const prog = bookProgressMap[book.id] || { total: 0, done: 0, overdueCount: 0, pct: 0, isCompleted: false, statusLabel: '순항 중', statusBadgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
           const isCycleMode = book.cycleMode === 'cycle';
+          const isLinkedActive = isBookInActiveLinkedGroup(sub, book);
           const studyN = clampCycleDays(book.cycleStudyDays, 2);
           const restM = clampCycleDays(book.cycleRestDays, 2);
           const isFirstBook = originalIdx === 0;
@@ -3384,22 +3714,36 @@
               .map(num => `<option value="${num}" ${selectedVal === num ? 'selected' : ''}>${num}일</option>`)
               .join('');
 
-          const cycleControlsHtml = isCycleMode
+          const patternSectionHtml = isLinkedActive
             ? `
-              <div class="inline-flex items-center gap-1 bg-indigo-50/90 border border-indigo-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-indigo-800">
-                <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleStudyDays', this.value)"
-                  class="bg-white border border-indigo-200 rounded px-1 py-0.5 text-[11px] font-bold text-indigo-700 focus:outline-none">
-                  ${dayOptions1to14(studyN)}
-                </select>
-                <span>학습 +</span>
-                <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleRestDays', this.value)"
-                  class="bg-white border border-indigo-200 rounded px-1 py-0.5 text-[11px] font-bold text-rose-600 focus:outline-none">
-                  ${dayOptions1to14(restM)}
-                </select>
-                <span>휴식 반복</span>
+              <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-800">
+                <span>릴레이 교차 자동 제어 중</span>
               </div>
             `
-            : '';
+            : `
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600">진도 패턴:</span>
+                <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleMode', this.value)"
+                  class="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="every" ${!isCycleMode ? 'selected' : ''}>매번 학습</option>
+                  <option value="cycle" ${isCycleMode ? 'selected' : ''}>N일 학습 + M일 휴식</option>
+                </select>
+                ${isCycleMode ? `
+                  <div class="inline-flex items-center gap-1 bg-indigo-50/90 border border-indigo-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                    <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleStudyDays', this.value)"
+                      class="bg-white border border-indigo-200 rounded px-1 py-0.5 text-[11px] font-bold text-indigo-700 focus:outline-none">
+                      ${dayOptions1to14(studyN)}
+                    </select>
+                    <span>학습 +</span>
+                    <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleRestDays', this.value)"
+                      class="bg-white border border-indigo-200 rounded px-1 py-0.5 text-[11px] font-bold text-rose-600 focus:outline-none">
+                      ${dayOptions1to14(restM)}
+                    </select>
+                    <span>휴식 반복</span>
+                  </div>
+                ` : ''}
+              </div>
+            `;
 
           const ebbPresetSelectHtml = book.ebbinghausEnabled
             ? `
@@ -3465,7 +3809,7 @@
                     <span class="px-1 rounded bg-slate-100 text-slate-800 font-bold">${memoStats.count}</span>
                   </button>
                   <span id="book-meta-${book.id}" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50/80 px-2.5 py-0.5 rounded-md border border-indigo-100">
-                    ${getBookSummaryMeta(book, sim)}
+                    ${getBookSummaryMeta(book, sim, sub)}
                   </span>
                 </div>
               </div>
@@ -3475,10 +3819,10 @@
                   <div class="flex flex-col gap-0.5 shrink-0">
                     <button type="button" onclick="moveBookOrder('${sub.id}', '${book.id}', -1)" ${isFirstBook ? 'disabled' : ''}
                       class="w-5 h-3.5 rounded bg-white border border-slate-200 text-[9px] leading-none flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-30 disabled:pointer-events-none transition"
-                      title="교재 표시 순서 위로 이동">▲</button>
+                      title="교재 표시 및 연계 순서 위로 이동">▲</button>
                     <button type="button" onclick="moveBookOrder('${sub.id}', '${book.id}', 1)" ${isLastBook ? 'disabled' : ''}
                       class="w-5 h-3.5 rounded bg-white border border-slate-200 text-[9px] leading-none flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-30 disabled:pointer-events-none transition"
-                      title="교재 표시 순서 아래로 이동">▼</button>
+                      title="교재 표시 및 연계 순서 아래로 이동">▼</button>
                   </div>
 
                   <button type="button" onclick="cycleBookColor('${sub.id}', '${book.id}')"
@@ -3525,15 +3869,18 @@
                     class="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-bold text-slate-600">진도 패턴:</span>
-                  <select onchange="updateBookField('${sub.id}', '${book.id}', 'cycleMode', this.value)"
-                    class="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="every" ${!isCycleMode ? 'selected' : ''}>매번 학습</option>
-                    <option value="cycle" ${isCycleMode ? 'selected' : ''}>N일 학습 + M일 휴식</option>
-                  </select>
-                  ${cycleControlsHtml}
+                <!-- 과목 내 연계 그룹 체크박스 -->
+                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border ${book.linkedInSubject ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-white border-slate-200 text-slate-500'}"
+                  title="같은 과목 내에서 체크된 교재들끼리 단원별 연속 학습 후 자동으로 번갈아 가며 진행합니다">
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[11px] font-bold">
+                    <input type="checkbox" ${book.linkedInSubject ? 'checked' : ''}
+                      onchange="updateBookField('${sub.id}', '${book.id}', 'linkedInSubject', this.checked)"
+                      class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                    <span>🔗 과목 내 연계 그룹</span>
+                  </label>
                 </div>
+
+                ${patternSectionHtml}
 
                 <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border ${book.ebbinghausEnabled ? 'bg-violet-50 border-violet-200 text-violet-800' : 'bg-white border-slate-200 text-slate-500'}">
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[11px] font-bold">
@@ -3586,6 +3933,7 @@
             </div>
 
             <div class="p-3.5 space-y-2.5">
+              ${linkedFlowBannerHtml}
               ${booksHtml}
               ${hiddenNoticeHtml}
             </div>
@@ -3856,10 +4204,11 @@
                     data-book-title="${escapeHtml(task.bookTitle)}"
                     data-range-text="${escapeHtml(task.rangeText)}"
                     data-book-id="${escapeHtml(task.bookId || '')}"
+                    data-unit-idx="${typeof task.unitIndex === 'number' ? task.unitIndex : -1}"
                     data-is-sel-rev="${!!task.isSelectedCurriculumReview}"
                     onclick="openTaskEditModalFromBtn(this)"
                     class="opacity-70 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 absolute top-2 right-2 p-1 rounded-md bg-white/90 text-slate-500 hover:text-indigo-600 shadow-2xs transition no-print"
-                    title="메모 기록 · 분량 수정 · 이 교재만 뒤로 미루기(및 취소)">
+                    title="이 단원 +1일 연장 · 메모 기록 · 분량 수정 · 미루기">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
@@ -4156,7 +4505,6 @@
           updateSyncStatusUI('synced', '동기화됨');
         }
       } else if (isFirstSnapshot) {
-        // 클라우드에 아직 데이터가 없고 기존 기기에 로컬 데이터가 있다면 자동 업로드
         const seed = typeof window.__getLocalStateForInitialCloudSeed === 'function'
           ? window.__getLocalStateForInitialCloudSeed()
           : null;
