@@ -340,7 +340,7 @@
             </button>
           </div>
           <p id="task-edit-extend-unit-hint" class="text-[11px] text-slate-600 leading-snug">
-            연계 교재와 겹치지 않고 연속일이 자동으로 늘어나며 이후 일정이 순연됩니다.
+            연계 교재와 겹치지 않고 연속일이 자동으로 늘어나며, 기존 진행 메모도 유지한 채 일수 표기(예: 1/3일차)가 자동 갱신됩니다.
           </p>
         </div>
 
@@ -362,7 +362,7 @@
           <input type="text" id="task-edit-book" placeholder="예: 개념원리 RPM, 주간 오답 복습" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">분량 / 단원명</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">분량 / 단원명 <span class="font-normal text-slate-400">(직접 수정하지 않으면 배분 변경 시 자동 갱신됨)</span></label>
           <input type="text" id="task-edit-range" placeholder="예: 1-1 ~ 1-2 복습, p.45~60" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
@@ -1184,6 +1184,44 @@
       };
     }
 
+    // 기존 백업/로컬 데이터 마이그레이션: 메모만 저장하면서 일차 표기((1/2일차))가 옛날 값으로 잠긴 항목 자동 해제
+    function migrateLegacyMemoOverrides(customTaskOverrides, subjects) {
+      if (!customTaskOverrides || typeof customTaskOverrides !== 'object') return customTaskOverrides || {};
+      const bookMap = new Map();
+      (subjects || []).forEach((s) => {
+        (s.books || []).forEach((b) => bookMap.set(b.id, b));
+      });
+
+      const cleaned = {};
+      Object.entries(customTaskOverrides).forEach(([tid, ov]) => {
+        if (!ov || typeof ov !== 'object') return;
+        const copy = { ...ov };
+        const isoMatch = tid.match(/^(.+)_(\d{4}-\d{2}-\d{2})$/);
+        if (isoMatch && !copy.hidden) {
+          const bId = isoMatch[1];
+          const book = bookMap.get(bId);
+          if (book) {
+            if (copy.bookTitle && copy.bookTitle.trim() === String(book.title || '').trim()) {
+              delete copy.bookTitle;
+            }
+            if (copy.rangeText) {
+              const rTrim = copy.rangeText.trim();
+              const hasDayPartSuffix = /\d+\/\d+일차$/.test(rTrim);
+              const baseTitle = rTrim.replace(/\s*\d+\/\d+일차$/, '').trim();
+              const matchesBookItem = (book.curriculumItems || []).some(
+                it => String(it.title || '').trim() === baseTitle
+              );
+              if (hasDayPartSuffix && matchesBookItem) {
+                delete copy.rangeText;
+              }
+            }
+          }
+        }
+        cleaned[tid] = copy;
+      });
+      return cleaned;
+    }
+
     function normalizePlanData(plan) {
       const def = getDefaultPlan();
       const legacyStart = plan.startDate || getTodayISO();
@@ -1228,6 +1266,8 @@
         });
       }
 
+      const migratedOverrides = migrateLegacyMemoOverrides(plan.customTaskOverrides || {}, subjects);
+
       return {
         weekendMode: ['equal', 'heavy', 'review'].includes(plan.weekendMode) ? plan.weekendMode : 'equal',
         dayOffDates: plan.dayOffDates && typeof plan.dayOffDates === 'object' ? plan.dayOffDates : {},
@@ -1236,7 +1276,7 @@
         defaultEbbinghausIntervals: legacyIntervals,
         subjects,
         completedTasks: plan.completedTasks || {},
-        customTaskOverrides: plan.customTaskOverrides || {},
+        customTaskOverrides: migratedOverrides,
         customAddedTasks: plan.customAddedTasks || {},
         ebbinghausShiftMap: plan.ebbinghausShiftMap && typeof plan.ebbinghausShiftMap === 'object' ? plan.ebbinghausShiftMap : {},
         ebbinghausDismissed: plan.ebbinghausDismissed && typeof plan.ebbinghausDismissed === 'object' ? plan.ebbinghausDismissed : {}
@@ -1369,7 +1409,6 @@
       };
     }
 
-    // 과목 내 연계 그룹인지 판별 (같은 과목 내 linkedInSubject가 켜진 교재가 2권 이상일 때)
     function isBookInActiveLinkedGroup(subject, book) {
       if (!subject || !book || !book.linkedInSubject) return false;
       const linkedBooks = (subject.books || []).filter(b => b.linkedInSubject);
@@ -1407,6 +1446,8 @@
           taskId,
           bookTitle: ov?.bookTitle || book.title,
           rangeText: ov?.rangeText || slot.defaultRangeText,
+          defaultBookTitle: book.title,
+          defaultRangeText: slot.defaultRangeText,
           memo: ov?.memo ? String(ov.memo).trim() : '',
           isDone: !!(plan.completedTasks && plan.completedTasks[taskId]),
           unitIndex: typeof slot.unitIndex === 'number' ? slot.unitIndex : -1
@@ -1424,6 +1465,8 @@
             taskId: tid,
             bookTitle: ov.bookTitle || book.title,
             rangeText: ov.rangeText || '(이전 배정 단원)',
+            defaultBookTitle: book.title,
+            defaultRangeText: ov.rangeText || '(이전 배정 단원)',
             memo: String(ov.memo).trim(),
             isDone: !!(plan.completedTasks && plan.completedTasks[tid]),
             unitIndex: -1
@@ -1471,6 +1514,8 @@
                   data-sub-id="${escapeHtml(sub.id)}"
                   data-book-title="${escapeHtml(entry.bookTitle)}"
                   data-range-text="${escapeHtml(entry.rangeText)}"
+                  data-default-book-title="${escapeHtml(entry.defaultBookTitle)}"
+                  data-default-range-text="${escapeHtml(entry.defaultRangeText)}"
                   data-book-id="${escapeHtml(book.id)}"
                   data-unit-idx="${entry.unitIndex}"
                   data-is-sel-rev="false"
@@ -2123,25 +2168,7 @@
       }
 
       saveState();
-      if (
-        field === 'unit' ||
-        field === 'planType' ||
-        field === 'startDate' ||
-        field === 'endDate' ||
-        field === 'pauseDate' ||
-        field === 'resumeDate' ||
-        field === 'linkedInSubject' ||
-        field === 'cycleMode' ||
-        field === 'cycleStudyDays' ||
-        field === 'cycleRestDays' ||
-        field === 'ebbinghausEnabled' ||
-        field === 'ebbinghausIntervalsStr' ||
-        field === 'title'
-      ) {
-        renderAll();
-      } else {
-        renderAll();
-      }
+      renderAll();
     }
 
     function toggleBookDay(subId, bookId, dayIdx) {
@@ -2436,7 +2463,6 @@
       }
     }
 
-    // 현재 편집 중인 단원의 원본 curriculumItems 내 인덱스와 현재 배분 일수 조회
     function findCurriculumItemInfoForEdit(subId, bookId, unitIndex) {
       const plan = getActivePlan();
       const sub = plan.subjects.find(s => s.id === subId);
@@ -2453,7 +2479,6 @@
         return null;
       }
 
-      // 병합된 단원일 경우 마지막 대표 단원의 pace를 증가시킴
       const targetStudyIdx = targetUnit.sourceIndices[targetUnit.sourceIndices.length - 1];
       const targetItem = studyItems[targetStudyIdx];
       if (!targetItem) return null;
@@ -2470,7 +2495,6 @@
       };
     }
 
-    // 달력 카드 모달에서 원클릭으로 [이 단원 +1일 연장] 실행
     function extendCurrentUnitByOneDay() {
       if (!activeTaskEditCtx) return;
       const { subId, bookId, unitIndex } = activeTaskEditCtx;
@@ -2491,15 +2515,40 @@
 
       showToast(
         info.isLinked
-          ? `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되었으며, 연계된 다음 교재 일정도 겹치지 않게 자동 순연되었습니다!`
-          : `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되어 이후 진도가 자동 재정렬되었습니다!`,
+          ? `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되었으며, 연계된 다음 교재 일정과 일차 표기도 자동 갱신되었습니다!`
+          : `'${info.targetItem.title}'이 ${nextDays}일 분할로 연장되어 이후 진도와 일차 표기가 자동 재정렬되었습니다!`,
         'success'
       );
     }
 
-    function openTaskEditModal(mode, isoStr, taskId = null, defaultSubId = null, defaultBookTitle = '', defaultRangeText = '', bookId = null, isSelectedCurriculumReview = false, unitIndex = -1) {
+    function openTaskEditModal(
+      mode,
+      isoStr,
+      taskId = null,
+      defaultSubId = null,
+      displayBookTitle = '',
+      displayRangeText = '',
+      bookId = null,
+      isSelectedCurriculumReview = false,
+      unitIndex = -1,
+      autoBookTitle = null,
+      autoRangeText = null
+    ) {
       const plan = getActivePlan();
-      activeTaskEditCtx = { mode, isoStr, taskId, subId: defaultSubId, bookId, isSelectedCurriculumReview, unitIndex: Number(unitIndex) };
+      const origBookTitle = autoBookTitle !== null ? autoBookTitle : displayBookTitle;
+      const origRangeText = autoRangeText !== null ? autoRangeText : displayRangeText;
+
+      activeTaskEditCtx = {
+        mode,
+        isoStr,
+        taskId,
+        subId: defaultSubId,
+        bookId,
+        isSelectedCurriculumReview,
+        unitIndex: Number(unitIndex),
+        origBookTitle,
+        origRangeText
+      };
 
       const modal = document.getElementById('task-edit-modal');
       const titleEl = document.getElementById('task-edit-modal-title');
@@ -2563,26 +2612,25 @@
           latestMemoBox.classList.add('hidden');
           const list = plan.customAddedTasks[isoStr] || [];
           const target = list.find(t => t.id === taskId);
-          bookInput.value = target?.bookTitle ?? defaultBookTitle;
-          rangeInput.value = target?.rangeText ?? defaultRangeText;
+          bookInput.value = target?.bookTitle ?? displayBookTitle;
+          rangeInput.value = target?.rangeText ?? displayRangeText;
           memoInput.value = target?.memo ?? '';
           postponeBox.classList.add('hidden');
           revertBtn.classList.add('hidden');
         } else {
           const existingOverride = plan.customTaskOverrides[taskId];
-          bookInput.value = existingOverride?.bookTitle ?? defaultBookTitle;
-          rangeInput.value = existingOverride?.rangeText ?? defaultRangeText;
+          bookInput.value = existingOverride?.bookTitle ?? origBookTitle;
+          rangeInput.value = existingOverride?.rangeText ?? origRangeText;
           memoInput.value = existingOverride?.memo ?? '';
 
-          // 단원·목차형 교재인 경우 원클릭 +1일 연장 박스 표시
           const unitInfo = findCurriculumItemInfoForEdit(defaultSubId, bookId, unitIndex);
           if (unitInfo && unitInfo.currentDays < 10) {
             extendUnitBox.classList.remove('hidden');
             document.getElementById('task-edit-extend-unit-desc').textContent =
               `'${unitInfo.targetItem.title}' (현재 ${unitInfo.currentDays}일 배정 → ${unitInfo.currentDays + 1}일 배정으로 연장)`;
             document.getElementById('task-edit-extend-unit-hint').textContent = unitInfo.isLinked
-              ? '연계 교재가 중간에 끼어들지 않고 연속일이 늘어나며, 연계된 다음 교재 일정이 자동으로 뒤로 순연됩니다.'
-              : '해당 단원의 연속 학습일이 1일 늘어나며 이후 일정이 자동으로 재정렬됩니다.';
+              ? '연계 교재가 중간에 끼어들지 않고 연속일이 늘어나며, 기존 진행 메모도 유지한 채 일차 표기(예: 1/3일차)가 자동 갱신됩니다.'
+              : '해당 단원의 연속 학습일이 1일 늘어나며 기존 진행 메모와 일차 표기가 자동으로 갱신됩니다.';
           } else {
             extendUnitBox.classList.add('hidden');
           }
@@ -2604,7 +2652,8 @@
             postponeBox.classList.add('hidden');
           }
 
-          revertBtn.classList.toggle('hidden', !existingOverride);
+          const hasTextOverride = !!(existingOverride && (existingOverride.bookTitle || existingOverride.rangeText));
+          revertBtn.classList.toggle('hidden', !hasTextOverride);
         }
 
         hideBtn.classList.remove('hidden');
@@ -2658,7 +2707,9 @@
         btn.dataset.rangeText,
         btn.dataset.bookId,
         btn.dataset.isSelRev === 'true',
-        btn.dataset.unitIdx !== undefined ? Number(btn.dataset.unitIdx) : -1
+        btn.dataset.unitIdx !== undefined ? Number(btn.dataset.unitIdx) : -1,
+        btn.dataset.defaultBookTitle !== undefined ? btn.dataset.defaultBookTitle : btn.dataset.bookTitle,
+        btn.dataset.defaultRangeText !== undefined ? btn.dataset.defaultRangeText : btn.dataset.rangeText
       );
     }
 
@@ -2694,14 +2745,22 @@
       }
     }
 
+    // 수정됨 ↺ 클릭 시: 메모는 그대로 보존하고 수동 수정된 교재명/분량 텍스트만 원래 자동 배정으로 복구
     function revertSingleTaskById(taskId) {
       const plan = getActivePlan();
-      if (plan.customTaskOverrides && plan.customTaskOverrides[taskId]) {
+      const ov = plan.customTaskOverrides && plan.customTaskOverrides[taskId];
+      if (!ov) return;
+
+      if (ov.memo && String(ov.memo).trim().length > 0) {
+        delete ov.bookTitle;
+        delete ov.rangeText;
+        ov.hidden = false;
+      } else {
         delete plan.customTaskOverrides[taskId];
-        saveState();
-        renderAll();
-        showToast('원래 자동 배정된 분량으로 복구되었습니다.', 'success');
       }
+      saveState();
+      renderAll();
+      showToast('진행 메모는 유지한 채 원래 자동 배정된 분량으로 복구되었습니다.', 'success');
     }
 
     function closeTaskEditModal() {
@@ -2727,7 +2786,7 @@
     function saveTaskEditModal() {
       if (!activeTaskEditCtx) return;
       const plan = getActivePlan();
-      const { mode, isoStr, taskId } = activeTaskEditCtx;
+      const { mode, isoStr, taskId, origBookTitle, origRangeText } = activeTaskEditCtx;
 
       if ((mode === 'add' || mode === 'exam') && currentAddModalTab === 'exam') {
         const examTitle = document.getElementById('exam-title-input').value.trim() || '시험';
@@ -2779,12 +2838,21 @@
         }
         showToast('일정 및 메모가 수정되었습니다.', 'success');
       } else if (mode === 'edit_auto') {
-        plan.customTaskOverrides[taskId] = {
-          bookTitle,
-          rangeText,
-          memo: memoText,
-          hidden: false
-        };
+        // 원래 자동 배분된 텍스트와 동일하면 수동 잠금(bookTitle, rangeText)을 저장하지 않음 -> 이후 배분 변경 시 자동 갱신됨
+        const isBookTitleChanged = bookTitle !== String(origBookTitle || '').trim();
+        const isRangeTextChanged = rangeText !== String(origRangeText || '').trim();
+
+        if (!isBookTitleChanged && !isRangeTextChanged && !memoText) {
+          delete plan.customTaskOverrides[taskId];
+        } else {
+          const nextOverride = {
+            memo: memoText,
+            hidden: false
+          };
+          if (isBookTitleChanged) nextOverride.bookTitle = bookTitle;
+          if (isRangeTextChanged) nextOverride.rangeText = rangeText;
+          plan.customTaskOverrides[taskId] = nextOverride;
+        }
         showToast('분량 및 진행 메모가 저장되었습니다.', 'success');
       }
 
@@ -2818,12 +2886,8 @@
 
     function revertCurrentEditTask() {
       if (!activeTaskEditCtx || activeTaskEditCtx.mode !== 'edit_auto') return;
-      const plan = getActivePlan();
-      delete plan.customTaskOverrides[activeTaskEditCtx.taskId];
-      saveState();
+      revertSingleTaskById(activeTaskEditCtx.taskId);
       closeTaskEditModal();
-      renderAll();
-      showToast('자동 배정된 원래 분량으로 복구되었습니다.', 'success');
     }
 
     function toggleTaskComplete(taskId) {
@@ -2861,7 +2925,6 @@
       });
     }
 
-    // 단원별 배분 결과 반환 (각 객체에 text, blockId, sourceIndices 포함)
     function buildCurriculumDailyUnits(selectedItems) {
       const dailyUnits = [];
       let mergeBuffer = [];
@@ -3021,7 +3084,6 @@
       return { alloc, remainingSlots: slotsCopy };
     }
 
-    // 단독(비연계) 교재 시뮬레이션
     function simulateBookSchedule(book, plan, maxHorizonDays = 365) {
       const bookStartIso = book.startDate || getTodayISO();
       const bookEndIso = book.endDate || '';
@@ -3132,7 +3194,6 @@
       }
     }
 
-    // 과목 내 연계 그룹(2권 이상) 교차 릴레이 시뮬레이션
     function simulateLinkedBooksInSubject(linkedBooks, plan, maxHorizonDays = 365) {
       const resultMap = {};
       linkedBooks.forEach(b => {
@@ -3231,7 +3292,6 @@
             if (isBookPausedOnDate(st.book, isoStr)) continue;
             if (!st.book.days.includes(dayOfWeek)) continue;
 
-            // 개별 교재 미루기 규칙이 걸린 날짜인지 확인
             const rules = (plan.bookPostponeRules && plan.bookPostponeRules[st.book.id]) || [];
             const activeRule = rules.find(r => r.fromIso <= isoStr && st.skipCounter < (Number(r.skipSlots) || 1));
             if (activeRule) {
@@ -3257,7 +3317,6 @@
 
             chosenState.cursor++;
 
-            // 현재 단원 블록(예: 2일 분할이면 2일째)을 모두 마쳤거나 교재가 끝났으면 다음 연계 교재로 바통 터치
             const nextItem = chosenState.queue[chosenState.cursor];
             if (!nextItem || nextItem.blockId !== currentBlockId) {
               activeBookIdx = (chosenIdx + 1) % activeStates.length;
@@ -3382,14 +3441,17 @@
             const override = plan.customTaskOverrides[taskId];
 
             if (!override || !override.hidden) {
-              const finalTitle = override?.bookTitle || book.title;
-              const finalRange = override?.rangeText || slot.defaultRangeText;
+              const hasCustomTitle = !!(override && override.bookTitle && override.bookTitle.trim() !== String(book.title || '').trim());
+              const hasCustomRange = !!(override && override.rangeText && override.rangeText.trim() !== String(slot.defaultRangeText || '').trim());
+
+              const finalTitle = hasCustomTitle ? override.bookTitle : book.title;
+              const finalRange = hasCustomRange ? override.rangeText : slot.defaultRangeText;
               const finalMemo = override?.memo || '';
 
               ensureDayArray(slot.isoStr).push({
                 id: taskId,
                 sourceType: 'auto',
-                isOverridden: !!override,
+                isTextOverridden: hasCustomTitle || hasCustomRange,
                 subjectId: subject.id,
                 subjectName: subject.name,
                 subjectColorIdx: subject.colorIdx,
@@ -3397,6 +3459,8 @@
                 bookTitle: finalTitle,
                 bookColorIdx: typeof book.colorIdx === 'number' ? book.colorIdx : 0,
                 rangeText: finalRange,
+                defaultBookTitle: book.title,
+                defaultRangeText: slot.defaultRangeText,
                 memo: finalMemo,
                 unitIndex: typeof slot.unitIndex === 'number' ? slot.unitIndex : -1
               });
@@ -3467,7 +3531,7 @@
           ensureDayArray(isoStr).push({
             id: customItem.id,
             sourceType: 'custom',
-            isOverridden: false,
+            isTextOverridden: false,
             subjectId: sub ? sub.id : 'custom',
             subjectName: sub ? sub.name : '자율',
             subjectColorIdx: sub ? sub.colorIdx : 0,
@@ -3475,6 +3539,8 @@
             bookTitle: customItem.bookTitle,
             bookColorIdx: 0,
             rangeText: customItem.rangeText,
+            defaultBookTitle: customItem.bookTitle,
+            defaultRangeText: customItem.rangeText,
             memo: customItem.memo || '',
             unitIndex: -1
           });
@@ -3869,7 +3935,6 @@
                     class="px-2 py-1 rounded-md border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
-                <!-- 과목 내 연계 그룹 체크박스 -->
                 <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border ${book.linkedInSubject ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-white border-slate-200 text-slate-500'}"
                   title="같은 과목 내에서 체크된 교재들끼리 단원별 연속 학습 후 자동으로 번갈아 가며 진행합니다">
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[11px] font-bold">
@@ -4184,7 +4249,7 @@
                       <div class="flex flex-wrap items-center gap-1 mb-0.5">
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${subColor.badgeBg}">${escapeHtml(task.subjectName)}</span>
                         ${isBookCompleted ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">완강</span>` : ''}
-                        ${task.isOverridden ? `<button type="button" onclick="revertSingleTaskById('${task.id}')" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 transition no-print" title="클릭하여 원래 배정 내용으로 즉시 복구">수정됨 ↺</button>` : ''}
+                        ${task.isTextOverridden ? `<button type="button" onclick="revertSingleTaskById('${task.id}')" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 transition no-print" title="클릭하여 메모는 유지하고 원래 배정 분량으로 즉시 복구">수정됨 ↺</button>` : ''}
                         ${task.sourceType === 'custom' ? `<span class="text-[10px] font-semibold text-indigo-600">추가됨</span>` : ''}
                       </div>
                       <p class="text-[11px] font-bold ${bookColor.titleText} truncate ${isDone ? 'line-through' : ''}" title="${escapeHtml(task.bookTitle)}">
@@ -4203,6 +4268,8 @@
                     data-sub-id="${escapeHtml(task.subjectId)}"
                     data-book-title="${escapeHtml(task.bookTitle)}"
                     data-range-text="${escapeHtml(task.rangeText)}"
+                    data-default-book-title="${escapeHtml(task.defaultBookTitle || task.bookTitle)}"
+                    data-default-range-text="${escapeHtml(task.defaultRangeText || task.rangeText)}"
                     data-book-id="${escapeHtml(task.bookId || '')}"
                     data-unit-idx="${typeof task.unitIndex === 'number' ? task.unitIndex : -1}"
                     data-is-sel-rev="${!!task.isSelectedCurriculumReview}"
