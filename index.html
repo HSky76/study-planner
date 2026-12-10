@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>학습플래너 Pro</title>
+  <title>학습플래너</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,38 +15,58 @@
       background-color: var(--app-bg) !important;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
-    /* 미색(Sepia) 테마 */
-    body.theme-sepia { color: #3b3024 !important; }
-    body.theme-sepia header { background-color: #fbf7ee !important; border-color: #dfd4be !important; }
-    body.theme-sepia .bg-white { background-color: #fbf7ee !important; color: #3b3024 !important; }
+
+    /* 미색(Sepia) 테마 - 운암고 시간표 팔레트 통일 */
+    body.theme-sepia { color: #3d3122 !important; }
+    body.theme-sepia header { background-color: #fbf8f1 !important; border-color: #dfd3be !important; }
+    body.theme-sepia .bg-white { background-color: #fbf8f1 !important; color: #3d3122 !important; }
     body.theme-sepia .bg-slate-50, body.theme-sepia .bg-slate-50\/40, body.theme-sepia .bg-slate-50\/50,
     body.theme-sepia .bg-slate-50\/60, body.theme-sepia .bg-slate-50\/80, body.theme-sepia .bg-slate-50\/90 { background-color: #f5efe2 !important; }
-    body.theme-sepia .bg-slate-100, body.theme-sepia .bg-slate-100\/50 { background-color: #eae1cf !important; color: #3b3024 !important; }
+    body.theme-sepia .bg-slate-100, body.theme-sepia .bg-slate-100\/50 { background-color: #ede4d3 !important; color: #3d3122 !important; }
     body.theme-sepia .border-slate-200, body.theme-sepia .border-slate-200\/60, body.theme-sepia .border-slate-200\/70,
-    body.theme-sepia .border-slate-200\/80, body.theme-sepia .border-slate-200\/90, body.theme-sepia .border-slate-100 { border-color: #dfd4be !important; }
-    body.theme-sepia .text-slate-900, body.theme-sepia .text-slate-800 { color: #3b3024 !important; }
+    body.theme-sepia .border-slate-200\/80, body.theme-sepia .border-slate-200\/90, body.theme-sepia .border-slate-100 { border-color: #dfd3be !important; }
+    body.theme-sepia .text-slate-900, body.theme-sepia .text-slate-800 { color: #3d3122 !important; }
     body.theme-sepia .text-slate-700, body.theme-sepia .text-slate-600 { color: #5c4d3c !important; }
-    body.theme-sepia .text-slate-500, body.theme-sepia .text-slate-400 { color: #8c7b67 !important; }
-    body.theme-sepia input, body.theme-sepia select, body.theme-sepia textarea { background-color: #fffdf8 !important; color: #3b3024 !important; border-color: #d6c8ae !important; }
+    body.theme-sepia .text-slate-500, body.theme-sepia .text-slate-400 { color: #7a6852 !important; }
+    body.theme-sepia input, body.theme-sepia select, body.theme-sepia textarea { background-color: #fffdf8 !important; color: #3d3122 !important; border-color: #d6c8ae !important; }
     body.theme-sepia .bg-indigo-600 { background-color: #b45309 !important; }
     body.theme-sepia .hover\:bg-indigo-700:hover { background-color: #92400e !important; }
     body.theme-sepia .bg-indigo-50, body.theme-sepia .bg-indigo-50\/80, body.theme-sepia .bg-indigo-50\/90 { background-color: #fef3c7 !important; }
     body.theme-sepia .text-indigo-700, body.theme-sepia .text-indigo-600 { color: #b45309 !important; }
     body.theme-sepia .border-indigo-200, body.theme-sepia .border-indigo-200\/80, body.theme-sepia .border-indigo-100 { border-color: #fcd34d !important; }
 
-    /* 딥 다크(Deep Dark) 테마 */
-    body.theme-dark { color: #e2e8f0 !important; }
-    body.theme-dark header { background-color: #1e293b !important; border-color: #334155 !important; }
-    body.theme-dark .bg-white { background-color: #1e293b !important; color: #f1f5f9 !important; }
+    /* 세이지(Sage) 테마 - 운암고 시간표 팔레트 통일 */
+    body.theme-sage { color: #1c2e22 !important; }
+    body.theme-sage header { background-color: #f8fbf8 !important; border-color: #cddbd0 !important; }
+    body.theme-sage .bg-white { background-color: #f8fbf8 !important; color: #1c2e22 !important; }
+    body.theme-sage .bg-slate-50, body.theme-sage .bg-slate-50\/40, body.theme-sage .bg-slate-50\/50,
+    body.theme-sage .bg-slate-50\/60, body.theme-sage .bg-slate-50\/80, body.theme-sage .bg-slate-50\/90 { background-color: #e7f0e9 !important; }
+    body.theme-sage .bg-slate-100, body.theme-sage .bg-slate-100\/50 { background-color: #dfe9e1 !important; color: #1c2e22 !important; }
+    body.theme-sage .border-slate-200, body.theme-sage .border-slate-200\/60, body.theme-sage .border-slate-200\/70,
+    body.theme-sage .border-slate-200\/80, body.theme-sage .border-slate-200\/90, body.theme-sage .border-slate-100 { border-color: #cddbd0 !important; }
+    body.theme-sage .text-slate-900, body.theme-sage .text-slate-800 { color: #1c2e22 !important; }
+    body.theme-sage .text-slate-700, body.theme-sage .text-slate-600 { color: #364e3e !important; }
+    body.theme-sage .text-slate-500, body.theme-sage .text-slate-400 { color: #526b5a !important; }
+    body.theme-sage input, body.theme-sage select, body.theme-sage textarea { background-color: #ffffff !important; color: #1c2e22 !important; border-color: #bfd1c3 !important; }
+    body.theme-sage .bg-indigo-600 { background-color: #15803d !important; }
+    body.theme-sage .hover\:bg-indigo-700:hover { background-color: #166534 !important; }
+    body.theme-sage .bg-indigo-50, body.theme-sage .bg-indigo-50\/80, body.theme-sage .bg-indigo-50\/90 { background-color: #dcfce7 !important; }
+    body.theme-sage .text-indigo-700, body.theme-sage .text-indigo-600 { color: #15803d !important; }
+    body.theme-sage .border-indigo-200, body.theme-sage .border-indigo-200\/80, body.theme-sage .border-indigo-100 { border-color: #86efac !important; }
+
+    /* 딥 다크(Deep Dark) 테마 - 운암고 시간표 팔레트 통일 */
+    body.theme-dark { color: #f1f5f9 !important; }
+    body.theme-dark header { background-color: #131c31 !important; border-color: #273449 !important; }
+    body.theme-dark .bg-white { background-color: #131c31 !important; color: #f1f5f9 !important; }
     body.theme-dark .bg-slate-50, body.theme-dark .bg-slate-50\/40, body.theme-dark .bg-slate-50\/50,
-    body.theme-dark .bg-slate-50\/60, body.theme-dark .bg-slate-50\/80, body.theme-dark .bg-slate-50\/90 { background-color: #162032 !important; }
-    body.theme-dark .bg-slate-100, body.theme-dark .bg-slate-100\/50 { background-color: #334155 !important; color: #e2e8f0 !important; }
+    body.theme-dark .bg-slate-50\/60, body.theme-dark .bg-slate-50\/80, body.theme-dark .bg-slate-50\/90 { background-color: #18233c !important; }
+    body.theme-dark .bg-slate-100, body.theme-dark .bg-slate-100\/50 { background-color: #1e293b !important; color: #f1f5f9 !important; }
     body.theme-dark .border-slate-200, body.theme-dark .border-slate-200\/60, body.theme-dark .border-slate-200\/70,
-    body.theme-dark .border-slate-200\/80, body.theme-dark .border-slate-200\/90, body.theme-dark .border-slate-100 { border-color: #334155 !important; }
-    body.theme-dark .text-slate-900, body.theme-dark .text-slate-800 { color: #f8fafc !important; }
+    body.theme-dark .border-slate-200\/80, body.theme-dark .border-slate-200\/90, body.theme-dark .border-slate-100 { border-color: #273449 !important; }
+    body.theme-dark .text-slate-900, body.theme-dark .text-slate-800 { color: #f1f5f9 !important; }
     body.theme-dark .text-slate-700, body.theme-dark .text-slate-600 { color: #cbd5e1 !important; }
     body.theme-dark .text-slate-500, body.theme-dark .text-slate-400 { color: #94a3b8 !important; }
-    body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
+    body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background-color: #0b1120 !important; color: #f1f5f9 !important; border-color: #334155 !important; }
 
     .day-drop-zone.drag-over {
       background-color: rgba(99, 102, 241, 0.14) !important;
@@ -65,7 +85,7 @@
     @media print {
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      body, body.theme-sepia, body.theme-dark { background-color: #ffffff !important; color: #000000 !important; }
+      body, body.theme-sepia, body.theme-sage, body.theme-dark { background-color: #ffffff !important; color: #000000 !important; }
       .print-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -187,7 +207,6 @@
       </div>
       <p id="dnd-move-summary" class="text-xs font-bold text-indigo-600 mb-3"></p>
 
-      <!-- 목표 날짜 직접 선택기 (모바일 원터치 이동 및 드래그 도착일 미세 조정 지원) -->
       <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
         <label class="block text-xs font-bold text-slate-700 mb-1">1. 이동할 목표 날짜 선택</label>
         <input type="date" id="dnd-target-date-input" onchange="onDndTargetDateInputChange(this.value)"
@@ -376,7 +395,7 @@
     </div>
   </div>
 
-  <!-- 학습 일정 상세 수정 모달 (모바일용 스마트 날짜 이동 포함) -->
+  <!-- 학습 일정 상세 수정 모달 -->
   <div id="task-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-1">
@@ -391,7 +410,6 @@
       </div>
 
       <div id="study-edit-form-wrap" class="space-y-3">
-        <!-- 단원 배분일 즉시 증감(-1일 / +1일) 컨트롤 -->
         <div id="task-edit-extend-unit-box" class="hidden p-3 rounded-xl bg-indigo-50/90 border border-indigo-200 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -435,7 +453,6 @@
           <input type="text" id="task-edit-range" placeholder="예: 1-1 ~ 1-2 복습, p.45~60" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <!-- 구조화된 진도 숫자 입력 (교재별 단위 기억) -->
         <div id="task-edit-structured-memo-box" class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/70 space-y-2">
           <label class="block text-xs font-bold text-slate-700">진도 숫자 기록 (교재별 단위 자동 기억)</label>
           <div class="grid grid-cols-2 gap-2">
@@ -468,7 +485,6 @@
             class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs leading-relaxed bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
-        <!-- 모바일·터치용 다른 날짜 스마트 이동 섹션 -->
         <div id="task-edit-mobile-move-box" class="hidden p-3 rounded-xl bg-sky-50/70 border border-sky-200/80 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-sky-900">📅 다른 날짜로 스마트 이동 (메모·체크 함께 이동)</span>
@@ -562,55 +578,57 @@
     </div>
   </div>
 
-  <!-- 상단 스티키 헤더 -->
+  <!-- 상단 스티키 헤더 (참조 파일 '운암고 시간표.html' UI 스타일 통일) -->
   <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2 flex-wrap">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 좌측 영역: 앱 아이콘 + 타이틀 + 클라우드 동기화 상태 배지 -->
+      <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
         </div>
-        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">학습플래너</h1>
-
-        <!-- 25단계 실행 취소 / 다시 실행 컨트롤 -->
-        <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-0.5 ml-1">
-          <button type="button" id="undo-btn" onclick="performUndo()" disabled title="실행 취소 (Ctrl+Z)"
-            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:shadow-2xs disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-1">
-            <span>↩</span><span class="hidden md:inline">실행 취소</span><span id="undo-count-badge" class="text-[10px] text-indigo-600 font-extrabold"></span>
-          </button>
-          <div class="w-px h-3.5 bg-slate-300 mx-0.5"></div>
-          <button type="button" id="redo-btn" onclick="performRedo()" disabled title="다시 실행 (Ctrl+Y)"
-            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:shadow-2xs disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-1">
-            <span>↪</span><span class="hidden md:inline">다시 실행</span><span id="redo-count-badge" class="text-[10px] text-indigo-600 font-extrabold"></span>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">학습플래너</h1>
+          <button type="button" onclick="openSyncRoomModal()" id="sync-status-badge" title="클릭하여 동기화 방 코드 변경"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/80 hover:opacity-80 transition cursor-pointer">
+            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
+            <span id="sync-status-text">연결 중...</span>
           </button>
         </div>
-
-        <button type="button" onclick="openSyncRoomModal()" id="sync-status-badge" title="클릭하여 동기화 방 코드 변경"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80 hover:border-indigo-300 transition cursor-pointer">
-          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
-          <span id="sync-status-text">연결 중...</span>
-        </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200/80" title="바탕색 테마 선택">
-          <span class="text-[11px] font-bold text-slate-600 hidden md:inline mr-0.5">바탕색:</span>
-          <button type="button" data-theme-key="default" onclick="setAppTheme('default')" class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-slate-300 shadow-2xs transition hover:scale-110" style="background-color: #f8fafc;" title="기본 라이트"></button>
-          <button type="button" data-theme-key="sepia" onclick="setAppTheme('sepia')" class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-amber-300 shadow-2xs transition hover:scale-110" style="background-color: #f1eadc;" title="미색"></button>
-          <button type="button" data-theme-key="sage_mist" onclick="setAppTheme('sage_mist')" class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-emerald-300 shadow-2xs transition hover:scale-110" style="background-color: #eef3f0;" title="세이지 미스트"></button>
-          <button type="button" data-theme-key="deep_dark" onclick="setAppTheme('deep_dark')" class="theme-swatch-btn w-5 h-5 rounded-full border-2 border-slate-500 shadow-2xs transition hover:scale-110" style="background-color: #0f172a;" title="딥 다크"></button>
-          <span id="current-theme-label" class="text-[11px] font-bold text-indigo-700 ml-0.5 hidden sm:inline">기본 라이트</span>
+      <!-- 우측 툴바 영역: 실행취소/다시실행 + 원형 테마 스와치 + 기능 버튼 -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- 미니멀 실행 취소 / 다시 실행 컨트롤 -->
+        <div class="inline-flex rounded-xl border border-slate-200/80 overflow-hidden bg-white">
+          <button type="button" id="undo-btn" onclick="performUndo()" disabled title="실행 취소 (Ctrl+Z)"
+            class="px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-35 disabled:pointer-events-none transition">↩</button>
+          <button type="button" id="redo-btn" onclick="performRedo()" disabled title="다시 실행 (Ctrl+Y)"
+            class="px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 border-l border-slate-200/80 disabled:opacity-35 disabled:pointer-events-none transition">↪</button>
         </div>
 
-        <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100 transition shadow-2xs">
+        <!-- 미니멀 원형 바탕색 테마 스와치 -->
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl border border-slate-200/80 bg-slate-100" title="테마 변경">
+          <button type="button" data-theme-key="default" onclick="setAppTheme('default')"
+            class="theme-swatch-btn w-5 h-5 rounded-full bg-white border border-slate-300 shadow-sm hover:scale-110 transition" title="라이트 테마"></button>
+          <button type="button" data-theme-key="sepia" onclick="setAppTheme('sepia')"
+            class="theme-swatch-btn w-5 h-5 rounded-full bg-[#f5f0e6] border border-amber-400 shadow-sm hover:scale-110 transition" title="미색(Sepia) 테마"></button>
+          <button type="button" data-theme-key="sage_mist" onclick="setAppTheme('sage_mist')"
+            class="theme-swatch-btn w-5 h-5 rounded-full bg-[#dcece0] border border-emerald-500 shadow-sm hover:scale-110 transition" title="세이지 테마"></button>
+          <button type="button" data-theme-key="deep_dark" onclick="setAppTheme('deep_dark')"
+            class="theme-swatch-btn w-5 h-5 rounded-full bg-slate-900 border border-slate-600 shadow-sm hover:scale-110 transition" title="다크 테마"></button>
+        </div>
+
+        <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100 transition shadow-2xs">
           <span>백업/복원</span>
         </button>
-        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition shadow-2xs">
+        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition shadow-2xs">
           <span>CSV</span>
         </button>
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 transition shadow-2xs">
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-white bg-slate-800 hover:bg-slate-900 transition shadow-2xs">
           <span class="hidden sm:inline">인쇄 / PDF</span>
+          <span class="sm:hidden">인쇄</span>
         </button>
       </div>
     </div>
@@ -656,7 +674,6 @@
                 <button type="button" onclick="resetStudyTimerOnly()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">초기화</button>
               </div>
             </div>
-            <!-- 잘못 측정된 시간 리셋 없이 즉시 미세 조정(-5분 / -1분 / +5분) 바 -->
             <div id="timer-adjust-bar" class="hidden pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span class="text-slate-400">실수로 시간이 더 흘렀나요? 리셋 없이 조정:</span>
               <div class="flex items-center gap-1.5">
@@ -709,7 +726,6 @@
 
     <!-- 상단 대시보드 2열: 시험 D-Day 카운트다운 전용 위젯 + 주간/월간 공부 시간 통계 차트 -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
-      <!-- 시험 D-Day 카운트다운 전용 위젯 -->
       <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
@@ -728,7 +744,6 @@
         </div>
       </div>
 
-      <!-- 주간 / 월간 공부 시간 통계 & 과목별 목표 달성 차트 -->
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -744,13 +759,11 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-            <!-- 막대 차트 영역 -->
             <div class="md:col-span-7 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between">
               <div id="analytics-bar-chart" class="h-[155px] flex items-end justify-between gap-1.5 pt-4 pb-1 px-1"></div>
               <p id="analytics-chart-caption" class="text-[11px] text-slate-500 text-center mt-1.5 pt-1.5 border-t border-slate-200/60">일별 누적 학습 시간 추이</p>
             </div>
 
-            <!-- 과목별 공부 시간 & 목표 대비 달성률 -->
             <div class="md:col-span-5 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between">
               <div>
                 <span class="block text-xs font-bold text-slate-700 mb-2">과목별 비중 & 목표 달성률</span>
@@ -898,10 +911,10 @@
     ];
 
     const APP_THEMES = {
-      default: { label: '기본 라이트', bg: '#f8fafc', isSepia: false, isDark: false },
-      sepia: { label: '미색', bg: '#f1eadc', isSepia: true, isDark: false },
-      sage_mist: { label: '세이지 미스트', bg: '#eef3f0', isSepia: false, isDark: false },
-      deep_dark: { label: '딥 다크', bg: '#0f172a', isSepia: false, isDark: true }
+      default: { label: '기본 라이트', bg: '#f8fafc', bodyClass: '' },
+      sepia: { label: '미색', bg: '#f5f0e6', bodyClass: 'theme-sepia' },
+      sage_mist: { label: '세이지 미스트', bg: '#eef3ef', bodyClass: 'theme-sage' },
+      deep_dark: { label: '딥 다크', bg: '#0b1120', bodyClass: 'theme-dark' }
     };
 
     const SUBJECT_COLORS = [
@@ -1059,14 +1072,12 @@
     function updateUndoRedoButtonsUI() {
       const undoBtn = document.getElementById('undo-btn');
       const redoBtn = document.getElementById('redo-btn');
-      const undoBadge = document.getElementById('undo-count-badge');
-      const redoBadge = document.getElementById('redo-count-badge');
       if (!undoBtn || !redoBtn) return;
 
       undoBtn.disabled = undoStack.length === 0;
       redoBtn.disabled = redoStack.length === 0;
-      undoBadge.textContent = undoStack.length > 0 ? `${undoStack.length}` : '';
-      redoBadge.textContent = redoStack.length > 0 ? `${redoStack.length}` : '';
+      undoBtn.title = undoStack.length > 0 ? `실행 취소 (Ctrl+Z) · ${undoStack.length}단계` : '실행 취소 (Ctrl+Z)';
+      redoBtn.title = redoStack.length > 0 ? `다시 실행 (Ctrl+Y) · ${redoStack.length}단계` : '다시 실행 (Ctrl+Y)';
     }
 
     function recordPlanSnapshotForUndo() {
@@ -1128,6 +1139,8 @@
     function resolveThemeKey(rawKey) {
       if (APP_THEMES[rawKey]) return rawKey;
       if (rawKey === 'warm_stone') return 'sepia';
+      if (rawKey === 'sage') return 'sage_mist';
+      if (rawKey === 'dark') return 'deep_dark';
       return 'default';
     }
 
@@ -1135,16 +1148,16 @@
       const validKey = resolveThemeKey(themeKey);
       const theme = APP_THEMES[validKey];
       document.documentElement.style.setProperty('--app-bg', theme.bg);
-      document.body.classList.toggle('theme-sepia', !!theme.isSepia);
-      document.body.classList.toggle('theme-dark', !!theme.isDark);
-      const labelEl = document.getElementById('current-theme-label');
-      if (labelEl) labelEl.textContent = theme.label;
+      document.body.classList.remove('theme-sepia', 'theme-sage', 'theme-dark');
+      if (theme.bodyClass) document.body.classList.add(theme.bodyClass);
+
       document.querySelectorAll('.theme-swatch-btn').forEach((btn) => {
         const isSelected = btn.dataset.themeKey === validKey;
         btn.classList.toggle('ring-2', isSelected);
-        btn.classList.toggle('ring-indigo-500', isSelected && !theme.isSepia);
-        btn.classList.toggle('ring-amber-600', isSelected && !!theme.isSepia);
-        btn.classList.toggle('ring-offset-1', isSelected);
+        btn.classList.toggle('ring-indigo-500', isSelected && validKey === 'default');
+        btn.classList.toggle('ring-amber-600', isSelected && validKey === 'sepia');
+        btn.classList.toggle('ring-emerald-600', isSelected && validKey === 'sage_mist');
+        btn.classList.toggle('ring-blue-400', isSelected && validKey === 'deep_dark');
         btn.classList.toggle('scale-110', isSelected);
       });
     }
@@ -1166,13 +1179,13 @@
       if (!badgeEl || !dotEl || !textEl) return;
       textEl.textContent = text;
       if (status === 'synced') {
-        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:border-emerald-400 transition cursor-pointer';
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:opacity-80 transition cursor-pointer';
         dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
       } else if (status === 'saving' || status === 'connecting') {
-        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 transition cursor-pointer';
-        dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 transition cursor-pointer';
+        dotEl.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
       } else {
-        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 transition cursor-pointer';
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 transition cursor-pointer';
         dotEl.className = 'w-2 h-2 rounded-full bg-rose-500';
       }
     }
@@ -1187,7 +1200,6 @@
       const serialized = JSON.stringify(rootState);
       try { localStorage.setItem(STORAGE_KEY, serialized); } catch (e) {}
 
-      // Firestore 단일 문서 1MB 제한 사전 안전 체크 (850KB 초과 시 경고)
       const byteSize = new Blob([serialized]).size;
       if (byteSize > 850000 && !hasShownSizeWarning) {
         hasShownSizeWarning = true;
@@ -1457,7 +1469,7 @@
     }
 
     /* ==========================================================
-       통일된 단일 타이머 시스템 (100% 과목·교재 귀속 + 미세 조정 + 수동 편집)
+       통일된 단일 타이머 시스템
        ========================================================== */
     const POMODORO_SECONDS = 25 * 60;
     let timerState = {
@@ -1834,7 +1846,6 @@
 
       if (!plan.studyTimeLogs) plan.studyTimeLogs = {};
 
-      // 어제까지 누적 시간을 새로운 pastSec에 맞춰 보정
       const pastDates = Object.keys(plan.studyTimeLogs).filter(iso => iso !== todayIso && (Number(plan.studyTimeLogs[iso]?.[bookId]) || 0) > 0).sort();
       if (desiredPastSec === 0) {
         pastDates.forEach(iso => { delete plan.studyTimeLogs[iso][bookId]; });
@@ -1863,7 +1874,6 @@
       showToast(`[${bookTitle}] 공부 시간이 수정되었습니다. (오늘 ${newTodayMin}분 / 누적 ${newTotalMin}분)`, 'success');
     }
 
-    /* 자율 공부 바로 시작 모달 */
     function openAdhocTimerModal() {
       const plan = getActivePlan();
       if (!plan.subjects || plan.subjects.length === 0) {
@@ -1905,7 +1915,6 @@
       showToast(`[${sub.name}] ${targetTitle} 타이머를 시작합니다!`, 'success');
     }
 
-    /* 클라우드 동기화 방 코드 모달 */
     function openSyncRoomModal() {
       const currentRoom = localStorage.getItem(SYNC_ROOM_STORAGE_KEY) || DEFAULT_SYNC_ROOM_ID;
       document.getElementById('sync-room-input').value = currentRoom;
@@ -1933,7 +1942,7 @@
     }
 
     /* ==========================================================
-       PC & 모바일 터치 드래그 앤 드롭 + 원터치 스마트 이동 (메모·체크 자동 이관)
+       PC & 모바일 터치 드래그 앤 드롭 + 원터치 스마트 이동
        ========================================================== */
     let draggedTaskCtx = null;
     let pendingDndMove = null;
@@ -2052,7 +2061,6 @@
       openMoveModalWithContext(ctx, targetIso);
     }
 
-    /* 모바일 터치 드래그 앤 드롭 (길게 눌러 다른 날짜 칸에 놓기) */
     let touchDragState = {
       timer: null,
       active: false,
@@ -2158,7 +2166,6 @@
       });
     }
 
-    /* 일정 이동 시 기존 날짜의 완료 체크(completedTasks)와 메모·수정 내역(customTaskOverrides)을 새 날짜 키로 자동 이관 */
     function migrateBookTaskMetadata(plan, bookId, beforeSlots, afterSlots) {
       if (!Array.isArray(beforeSlots) || !Array.isArray(afterSlots)) return;
       const pairCount = Math.min(beforeSlots.length, afterSlots.length);
@@ -2217,7 +2224,6 @@
         span: Math.max(1, Number(span) || 1)
       });
 
-      // 이동 후 새 슬롯을 즉시 시뮬레이션하여 메모와 완료 체크도 함께 이관
       const afterPlanData = generatePlanData();
       const afterSlots = (afterPlanData.bookSimCache[bookId]?.slots || []).map(s => ({ ...s }));
       migrateBookTaskMetadata(plan, bookId, beforeSlots, afterSlots);
@@ -3258,7 +3264,7 @@
     }
 
     /* ==========================================================
-       진도 배분 엔진 & 목표 완강일 정밀 역산(단원형 자동 압축 배분 포함)
+       진도 배분 엔진 & 목표 완강일 정밀 역산
        ========================================================== */
     function buildCurriculumDailyUnits(selectedItems) {
       const dailyUnits = []; let mergeBuffer = []; let mergeSourceIndices = []; let blockCounter = 0;
@@ -3428,7 +3434,6 @@
         const workingSlots = applyBookPostponeRules(patternSlots, rules, book.isPaused);
         const validSlotsOnly = workingSlots.filter(Boolean);
 
-        // 목표 완강일(bookEndIso)이 지정되어 있고 남은 수업일보다 단원 수가 많으면 기간 내 모두 들어가도록 자동 압축 배분
         if (bookEndIso && validSlotsOnly.length > 0 && dailyUnits.length > validSlotsOnly.length) {
           const totalW = validSlotsOnly.reduce((acc, s) => acc + s.weight, 0);
           let accW = 0;
@@ -3672,9 +3677,6 @@
       }
     }
 
-    /* ==========================================================
-       시험 D-Day 카운트다운 전용 위젯 렌더링
-       ========================================================== */
     function renderExamDDayWidget(plan, todayISO) {
       const listEl = document.getElementById('exam-dday-widget-list');
       if (!listEl) return;
@@ -3711,9 +3713,6 @@
       }).join('');
     }
 
-    /* ==========================================================
-       주간 / 월간 공부 시간 통계 & 과목별 목표 달성 차트
-       ========================================================== */
     function setAnalyticsPeriod(period) {
       rootState.analyticsPeriod = period === 'month' ? 'month' : 'week';
       saveState(true);
@@ -4019,7 +4018,7 @@
               </div>` : '';
 
           const pullOverdueBtnHtml = !prog.isCompleted && prog.overdueCount > 0
-            ? `<button type="button" onclick="pullOverdueBookTasksToToday('${sub.id}', '${book.id}')" class="px-2.5 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition shadow-2xs">밀린 진도 당겨오기 (${prog.overdueCount}회) ↺</button>` : '';
+            ? `<button type="button" onclick="pullOverdueBookTasksToToday('${subject.id}', '${book.id}')" class="px-2.5 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition shadow-2xs">밀린 진도 당겨오기 (${prog.overdueCount}회) ↺</button>` : '';
 
           const clearShiftBtnHtml = shiftOpsCount > 0
             ? `<button type="button" onclick="clearBookShiftOps('${book.id}')" class="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">날짜 이동 해제 (${shiftOpsCount}건) ↺</button>` : '';
@@ -4389,7 +4388,6 @@
       link.href = url; link.download = `학습플래너_${rootState.viewYear}년_${rootState.viewMonth}월.csv`; document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
     }
 
-    /* 키보드 단축키: Ctrl+Z (실행 취소), Ctrl+Y / Ctrl+Shift+Z (다시 실행) */
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
